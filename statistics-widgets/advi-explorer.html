@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transforms and Gaussian approximations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clinical lab instrument for a seminar room; calm, legible from the back row.
+   IDEA: a statistician's pair-plot plate, the kind pinned up beside a model printout.
+   PICTURE: the 5x5 pair plot itself, large, with the legend living in its empty upper triangle.
+   COLOUR and TYPE: stone ground, white plates, black ink; blue = full-rank, orange = mean-field; Schibsted Grotesk.
+   LAYOUT: plot fills the left; one compact control column on the right; stacks under 900px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#191919,#efece8);
+ --muted:light-dark(#5f5b55,#a39d95);--rule:light-dark(#d6d1ca,#3a3531);--accent:light-dark(#c8371e,#e2553b);
+ --s-true:light-dark(#191919,#efece8);--s-full:light-dark(#257de0,#338ced);--s-mf:light-dark(#f47230,#e76624);
+ --shade:light-dark(rgba(25,25,25,.07),rgba(239,236,232,.08))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.page{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:12px 16px;align-items:start}
+.plotside{display:flex;justify-content:center}
+.figwrap{position:relative;width:min(100%,calc(100vh - 24px))}
+.fig{position:relative;aspect-ratio:1/1;width:100%}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.legend{position:absolute;right:0;top:0;width:50%;padding:4px 6px 0 18px;font-size:15px;line-height:1.4;pointer-events:none}
+.legend h2{font-size:19px;margin:0 0 6px;line-height:1.2}
+.legend .li{display:flex;align-items:center;gap:8px;margin:2px 0}
+.legend svg{flex:none}
+.readout{margin-top:8px;font-variant-numeric:tabular-nums;color:var(--ink);min-height:1.4em}
+aside{display:flex;flex-direction:column;gap:10px}
+h1{font-size:22px;line-height:1.1;margin:2px 0 4px;font-weight:700;text-wrap:balance}
+.model{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.model b{color:var(--ink);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.rows{display:grid;grid-template-columns:3.1em minmax(0,1fr);gap:6px 8px;align-items:center}
+.rl{font-size:13px;color:var(--muted)}
+.rl.sym{font-size:19px;font-weight:700;color:var(--ink);align-self:start;padding-top:5px;text-align:center}
+.seg{display:flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{flex:1 1 0;font:inherit;font-size:14px;min-height:38px;padding:0 4px;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,select:focus-visible,input:focus-visible,.chk:focus-within,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--panel)}
+.chk{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.btn{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border:1px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+select{font:inherit;font-size:15px;min-height:38px;padding:0 8px;border:1px solid var(--ink);border-radius:8px;background:var(--panel);color:var(--ink);width:100%}
+.fx{font-size:13px;color:var(--muted);line-height:1.4;margin-top:3px}
+.fx i{font-style:italic;color:var(--ink)}
+.dl{display:flex;justify-content:space-between;font-size:14px}
+.dl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.status{font-size:13px;margin:6px 0 0;padding:6px 8px;border-radius:8px;background:var(--shade);overflow-wrap:anywhere}
+.status.bad{border-left:4px solid var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 3px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:12px}
+td small{color:var(--muted)}
+.leak{font-size:13px;color:var(--muted);margin:6px 0 0}
+.leak:empty{display:none}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+.strip{position:relative;height:110px}
+.strip canvas{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:900px){.page{grid-template-columns:minmax(0,1fr)}.figwrap{width:100%}}
+@media(max-width:640px){.legend{position:static;width:auto;padding:10px 0 0}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border-radius:12px;padding:12px;position:relative;width:min(92vw,86vh);aspect-ratio:1/1}
+.modal canvas{width:100%;height:100%;display:block}
+.modal .close{position:absolute;top:8px;right:8px;z-index:2}
+pre,.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.seg button,.btn{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<main class="page">
+ <section class="plotside" aria-label="Pair plot">
+  <div class="figwrap">
+   <div class="fig" id="fig"><canvas id="cv" aria-label="Pair plot of the five parameters"></canvas></div>
+   <div class="legend" id="legend"></div>
+  </div>
+ </section>
+
+ <aside>
+  <header>
+   <h1>Transforms and Gaussian approximations</h1>
+   <p class="model"><b>y ~ N(c₀ + c₁x + α cos(2πx + φ), σ²)</b><br>c₀, c₁ ~ N(0, 1) · α, σ ~ HalfNormal(1) · φ ~ U(−π, π)</p>
+  </header>
+
+  <div class="card rows">
+   <span class="rl">View</span>
+   <div class="seg" id="segView"><button data-v="cond" aria-pressed="true">Conditional</button><button data-v="marg" aria-pressed="false">Marginal</button></div>
+   <span class="rl">Show</span>
+   <div class="seg" id="segDist"><button data-v="true" aria-pressed="true"><i class="dot" style="background:var(--s-true)"></i>True</button><button data-v="full" aria-pressed="false"><i class="dot" style="background:var(--s-full)"></i>Full-rank</button><button data-v="mf" aria-pressed="false"><i class="dot" style="background:var(--s-mf)"></i>Mean-field</button></div>
+   <span></span>
+   <label class="chk"><input type="checkbox" id="overlay" checked> Overlay true (dashed)</label>
+   <span class="rl">Axes</span>
+   <div class="seg" id="segAxes"><button data-v="u" aria-pressed="true">Transformed</button><button data-v="x" aria-pressed="false">Original</button></div>
+   <span class="rl">Preset</span>
+   <div class="seg"><button id="preNone" aria-pressed="false">No transforms</button><button id="prePy" aria-pressed="true">PyMC defaults</button></div>
+   <span class="rl sym">α</span>
+   <div><select id="tf-a" aria-label="Transform for alpha"><option value="none">None</option><option value="log">Log</option><option value="softplus">Softplus</option></select><div class="fx" id="fx-a"></div></div>
+   <span class="rl sym">φ</span>
+   <div><select id="tf-p" aria-label="Transform for phi"><option value="none">None</option><option value="logit">Logit (interval)</option><option value="probit">Probit</option><option value="arctan">Arctan</option><option value="periodic">Periodic</option></select><div class="fx" id="fx-p"></div></div>
+   <span class="rl sym">σ</span>
+   <div><select id="tf-s" aria-label="Transform for sigma"><option value="none">None</option><option value="log">Log</option><option value="softplus">Softplus</option></select><div class="fx" id="fx-s"></div></div>
+  </div>
+
+  <div class="card">
+   <div class="scroll"><table id="tbl"></table></div>
+   <p class="leak" id="leak"></p>
+   <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+   <label for="nslider" class="fx dl"><span>Data points used</span><b id="nval">100</b></label>
+   <input type="range" id="nslider" min="5" max="100" step="1" value="100">
+   <div class="strip"><canvas id="strip" aria-label="Data and curve at the mode"></canvas></div>
+  </div>
+ </aside>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Enlarged panel">
+ <div class="box"><button class="btn close" id="mclose">Close</button><canvas id="mcv"></canvas></div>
+</div>
+
+<script>
+{
+const PI=Math.PI,TAU=2*PI,LN2PI=Math.log(TAU);
+const XD=Array.from({length:100},(_,k)=>k*10/99);
+const YD=[0.608,1.201,1.136,-0.150,-0.291,0.279,0.156,1.637,1.914,1.378,0.291,2.324,1.354,1.659,1.913,1.471,0.681,1.835,0.823,2.226,2.089,2.199,1.749,1.538,0.994,0.436,1.918,1.938,2.663,2.833,2.860,1.890,1.986,2.319,3.734,2.208,1.699,1.826,3.045,3.022,2.480,2.642,2.978,2.596,2.036,2.919,3.054,3.483,3.169,4.747,4.618,3.082,3.745,3.020,3.926,3.605,3.071,3.510,4.554,3.698,4.473,3.864,3.043,2.666,3.218,2.164,4.050,4.528,4.161,4.371,5.766,4.827,4.585,3.734,3.788,4.027,4.386,4.988,5.896,6.754,5.272,4.555,4.819,4.197,3.628,4.728,4.207,4.322,5.433,5.158,6.705,5.344,4.927,6.672,6.348,5.195,5.749,5.674,7.128,7.461];
+
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*r())}
+const ORDER=(()=>{const r=rng(7),a=[...Array(100).keys()];for(let i=99;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+
+// ---------- special functions and transforms ----------
+const sig=u=>u>=0?1/(1+Math.exp(-u)):Math.exp(u)/(1+Math.exp(u));
+const logsig=u=>u>=0?-Math.log1p(Math.exp(-u)):u-Math.log1p(Math.exp(u));
+const softplus=u=>u>30?u:Math.log1p(Math.exp(u));
+function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
+const Phi=u=>0.5*erfc(-u/Math.SQRT2);
+function Phiinv(p){if(!(p>0))return p===0?-Infinity:NaN;if(!(p<1))return p===1?Infinity:NaN;
+ const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+ const pl=0.02425;let q,r;
+ if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const wrap=u=>((u+PI)%TAU+TAU)%TAU-PI;
+const inInt=x=>x>-PI&&x<PI;
+
+const TF={
+ none:{f:u=>u,inv:x=>x,d:()=>1,lj:()=>0,dlj:()=>0},
+ log:{lab:v=>`log ${v}`,f:Math.exp,inv:x=>x>0?Math.log(x):NaN,d:Math.exp,lj:u=>u,dlj:()=>1,
+  fx:v=>`${v} = <i>e<sup>u</sup></i> · log-Jacobian <i>+ u</i>`},
+ softplus:{lab:v=>`softplus⁻¹ ${v}`,f:softplus,inv:x=>x>30?x:x>0?Math.log(Math.expm1(x)):NaN,d:sig,lj:logsig,dlj:u=>sig(-u),
+  fx:v=>`${v} = <i>log(1 + e<sup>u</sup>)</i> · log-Jacobian <i>+ log s(u)</i><br>s = logistic`},
+ logit:{lab:v=>`logit ${v}`,f:u=>-PI+TAU*sig(u),inv:x=>inInt(x)?Math.log((x+PI)/(PI-x)):NaN,d:u=>TAU*sig(u)*sig(-u),lj:u=>Math.log(TAU)+logsig(u)+logsig(-u),dlj:u=>sig(-u)-sig(u),
+  fx:v=>`${v} = <i>−π + 2π·s(u)</i> · log-Jacobian <i>+ log 2π + log s(u) + log s(−u)</i>`},
+ probit:{lab:v=>`probit ${v}`,f:u=>-PI+TAU*Phi(u),inv:x=>inInt(x)?Phiinv((x+PI)/TAU):NaN,d:u=>TAU*Math.exp(-u*u/2)/Math.sqrt(TAU),lj:u=>Math.log(TAU)-0.5*u*u-0.5*LN2PI,dlj:u=>-u,
+  fx:v=>`${v} = <i>−π + 2π·Φ(u)</i> · log-Jacobian <i>+ log 2π + log 𝒩(u; 0, 1)</i>.`},
+ arctan:{lab:v=>`tan(${v}/2)`,f:u=>2*Math.atan(u),inv:x=>inInt(x)?Math.tan(x/2):NaN,d:u=>2/(1+u*u),lj:u=>Math.LN2-Math.log1p(u*u),dlj:u=>-2*u/(1+u*u),
+  fx:v=>`${v} = <i>2 arctan u</i> · log-Jacobian <i>+ log 2 − log(1 + u²)</i>.`},
+ periodic:{lab:v=>`${v} unwrapped`,f:wrap,inv:x=>x,d:()=>1,lj:()=>0,dlj:()=>0,periodic:true,
+  fx:v=>`${v} = <i>wrap(u)</i> into (−π, π] · log-Jacobian <i>+ 0</i>.`}
+};
+const NONEFX={a:'α = <i>u</i> · support α &gt; 0',p:'φ = <i>u</i> · support (−π, π)',s:'σ = <i>u</i> · support σ &gt; 0'};
+
+const VARS=[{k:'c0',sym:'c₀',kind:'real'},{k:'c1',sym:'c₁',kind:'real'},{k:'a',sym:'α',kind:'pos'},{k:'p',sym:'φ',kind:'int'},{k:'s',sym:'σ',kind:'pos'}];
+const st={view:'cond',dist:'true',overlay:true,axes:'u',tf:{a:'log',p:'logit',s:'log'},n:100};
+const T=i=>i<2?TF.none:TF[st.tf[VARS[i].k]];
+
+// ---------- data subset ----------
+let D, Q;
+function setData(){
+ const ids=ORDER.slice(0,st.n).sort((a,b)=>a-b),n=ids.length;
+ D={n,ids,x:new Float64Array(n),y:new Float64Array(n),C:new Float64Array(n),S:new Float64Array(n)};
+ Q={n,x:0,xx:0,y:0,xy:0,yy:0,C:0,S:0,xC:0,xS:0,yC:0,yS:0,CC:0,SS:0,CS:0};
+ ids.forEach((id,k)=>{const x=XD[id],y=YD[id],c=Math.cos(TAU*x),s=Math.sin(TAU*x);
+  D.x[k]=x;D.y[k]=y;D.C[k]=c;D.S[k]=s;
+  Q.x+=x;Q.xx+=x*x;Q.y+=y;Q.xy+=x*y;Q.yy+=y*y;Q.C+=c;Q.S+=s;Q.xC+=x*c;Q.xS+=x*s;Q.yC+=y*c;Q.yS+=y*s;Q.CC+=c*c;Q.SS+=s*s;Q.CS+=c*s});
+}
+
+// ---------- log posterior in the original space (constants dropped) ----------
+function logpX(p){
+ const c0=p[0],c1=p[1],a=p[2],ph=p[3],s=p[4];
+ if(!(a>0)||!(s>0)||!(ph>=-PI&&ph<=PI))return -Infinity;
+ const cp=Math.cos(ph),sp=Math.sin(ph);let ss=0;
+ for(let k=0;k<D.n;k++){const r=D.y[k]-c0-c1*D.x[k]-a*(D.C[k]*cp-D.S[k]*sp);ss+=r*r}
+ return -0.5*ss/(s*s)-D.n*Math.log(s)-0.5*(c0*c0+c1*c1+a*a+s*s);
+}
+function gradX(p){
+ const c0=p[0],c1=p[1],a=p[2],ph=p[3],s=p[4],cp=Math.cos(ph),sp=Math.sin(ph),s2=s*s;
+ let g0=0,g1=0,g2=0,g3=0,ss=0;
+ for(let k=0;k<D.n;k++){const ck=D.C[k]*cp-D.S[k]*sp,sk=D.S[k]*cp+D.C[k]*sp,r=D.y[k]-c0-c1*D.x[k]-a*ck;
+  g0+=r;g1+=r*D.x[k];g2+=r*ck;g3-=r*a*sk;ss+=r*r}
+ return[g0/s2-c0,g1/s2-c1,g2/s2-a,g3/s2,ss/(s2*s)-D.n/s-s];
+}
+const toX=u=>u.map((v,i)=>T(i).f(v));
+function Lu(u){let l=logpX(toX(u));if(l===-Infinity)return l;for(let i=2;i<5;i++)l+=T(i).lj(u[i]);return l}
+function gLu(u){const g=gradX(toX(u));return g.map((v,i)=>v*T(i).d(u[i])+T(i).dlj(u[i]))}
+
+// ---------- linear algebra ----------
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const eye=n=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>+(i===j)));
+const mv=(A,x)=>A.map(r=>dot(r,x));
+function chol(A){const n=A.length,L=eye(n).map(r=>r.map(()=>0));
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];
+  if(i===j){if(!(s>0))return null;L[i][i]=Math.sqrt(s)}else L[i][j]=s/L[j][j]}return L}
+function invSPD(A){const L=chol(A);if(!L)return null;const n=A.length,X=eye(n);
+ for(let c=0;c<n;c++){const y=new Array(n);for(let i=0;i<n;i++){let s=X[i][c];for(let k=0;k<i;k++)s-=L[i][k]*y[k];y[i]=s/L[i][i]}
+  for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=L[k][i]*X[k][c];X[i][c]=s/L[i][i]}}return X}
+
+// ---------- Laplace fit in the current parameterisation ----------
+let FIT;
+function fit(){
+ let u=[0,0,1,0,1].map((v,i)=>T(i).inv(v)),f=-Lu(u),g=gLu(u).map(v=>-v),Hi=eye(5);
+ for(let it=0;it<2000;it++){
+  let p=mv(Hi,g).map(v=>-v),gp=dot(g,p);
+  if(!(gp<0)){Hi=eye(5);p=g.map(v=>-v);gp=dot(g,p)}
+  const pn=Math.hypot(...p);let t=pn>1?1/pn:1,un,fn,ok=false;
+  for(let b=0;b<80;b++){un=u.map((v,i)=>v+t*p[i]);fn=-Lu(un);if(isFinite(fn)&&fn<=f+1e-4*t*gp){ok=true;break}t*=0.5}
+  if(!ok)break;
+  const gn=gLu(un).map(v=>-v),s=un.map((v,i)=>v-u[i]),y=gn.map((v,i)=>v-g[i]),sy=dot(s,y);
+  if(sy>1e-14){const rho=1/sy,Hy=mv(Hi,y),yHy=dot(y,Hy);
+   for(let a=0;a<5;a++)for(let b=0;b<5;b++)Hi[a][b]+=-rho*(s[a]*Hy[b]+Hy[a]*s[b])+(rho*rho*yHy+rho)*s[a]*s[b]}
+  u=un;f=fn;g=gn;
+  if(Math.max(...g.map(Math.abs))<1e-9)break;
+ }
+ const gmax=Math.max(...g.map(Math.abs)),x=toX(u);
+ const res={m:u,x,ok:false,why:''};
+ const edge=[2,3,4].filter(i=>st.tf[VARS[i].k]==='none'&&(VARS[i].kind==='pos'?x[i]<1e-3:Math.abs(x[i])>PI-1e-3));
+ if(edge.length||gmax>1e-4){res.why=edge.length?`mode on boundary ${edge.map(i=>VARS[i].sym+(VARS[i].kind==='pos'?' = 0':' = ±π')).join(', ')}`:'no stationary point found';return res}
+ const H=eye(5).map(r=>r.map(()=>0));
+ for(let i=0;i<5;i++){const h=1e-5*Math.max(1,Math.abs(u[i])),up=u.slice(),dn=u.slice();up[i]+=h;dn[i]-=h;
+  const gp=gLu(up),gm=gLu(dn);for(let j=0;j<5;j++)H[i][j]=-(gp[j]-gm[j])/(2*h)}
+ for(let i=0;i<5;i++)for(let j=0;j<i;j++)H[i][j]=H[j][i]=(H[i][j]+H[j][i])/2;
+ if(H.flat().some(v=>!isFinite(v))){res.why='Hessian undefined at the mode';return res}
+ const S=invSPD(H);
+ if(!S){res.why='Hessian not positive definite';return res}
+ Object.assign(res,{ok:true,P:H,S});return res;
+}
+
+// ---------- exact posterior draws: (c0,c1) analytic, (alpha,phi,sigma) on a grid ----------
+function condLP(a,cp,sp,s){
+ const s2=s*s,sC=cp*Q.C-sp*Q.S,sxC=cp*Q.xC-sp*Q.xS,syC=cp*Q.yC-sp*Q.yS,sCC=cp*cp*Q.CC-2*cp*sp*Q.CS+sp*sp*Q.SS;
+ const z1=Q.y-a*sC,z2=Q.xy-a*sxC,zz=Q.yy-2*a*syC+a*a*sCC;
+ const A11=1+Q.n/s2,A12=Q.x/s2,A22=1+Q.xx/s2,det=A11*A22-A12*A12,b1=z1/s2,b2=z2/s2;
+ const m1=(A22*b1-A12*b2)/det,m2=(A11*b2-A12*b1)/det;
+ return{lp:-Q.n*Math.log(s)-zz/(2*s2)+0.5*(b1*m1+b2*m2)-0.5*Math.log(det)-0.5*(a*a+s*s),m1,m2,v11:A22/det,v12:-A12/det,v22:A11/det};
+}
+function gridPass(aLo,aHi,sLo,sHi,na,ns,np){
+ const da=(aHi-aLo)/na,ds=(sHi-sLo)/ns,dp=TAU/np,lp=new Float64Array(na*ns*np);let mx=-Infinity;
+ const cps=new Float64Array(np),sps=new Float64Array(np);for(let k=0;k<np;k++){const ph=-PI+(k+.5)*dp;cps[k]=Math.cos(ph);sps[k]=Math.sin(ph)}
+ for(let ia=0;ia<na;ia++){const a=aLo+(ia+.5)*da;for(let is=0;is<ns;is++){const s=sLo+(is+.5)*ds;for(let ip=0;ip<np;ip++){
+  const v=condLP(a,cps[ip],sps[ip],s).lp,o=(ia*ns+is)*np+ip;lp[o]=v;if(v>mx)mx=v}}}
+ let a0=na,a1=-1,s0=ns,s1=-1;
+ for(let ia=0;ia<na;ia++)for(let is=0;is<ns;is++)for(let ip=0;ip<np;ip++)if(lp[(ia*ns+is)*np+ip]>mx-18){if(ia<a0)a0=ia;if(ia>a1)a1=ia;if(is<s0)s0=is;if(is>s1)s1=is}
+ return{lp,mx,na,ns,np,aLo,sLo,da,ds,dp,box:[Math.max(0,aLo+(a0-1)*da),aLo+(a1+2)*da,Math.max(0,sLo+(s0-1)*ds),sLo+(s1+2)*ds]};
+}
+const M=50000;let TS,TSTAT;
+function sampleTruth(){
+ let g=gridPass(0,6,0,6,48,48,120);
+ g=gridPass(...g.box,48,48,180);
+ g=gridPass(...g.box,96,96,360);
+ const N=g.lp.length,cdf=new Float64Array(N);let acc=0;
+ for(let k=0;k<N;k++){acc+=Math.exp(g.lp[k]-g.mx);cdf[k]=acc}
+ const r=rng(12345);TS=[0,1,2,3,4].map(()=>new Float64Array(M));
+ for(let m=0;m<M;m++){
+  const t=r()*acc;let lo=0,hi=N-1;while(lo<hi){const mid=(lo+hi)>>1;if(cdf[mid]<t)lo=mid+1;else hi=mid}
+  const ip=lo%g.np,is=((lo-ip)/g.np)%g.ns,ia=Math.floor(lo/(g.np*g.ns));
+  const a=g.aLo+(ia+r())*g.da,s=g.sLo+(is+r())*g.ds,ph=-PI+(ip+r())*g.dp;
+  const c=condLP(a,Math.cos(ph),Math.sin(ph),s),L11=Math.sqrt(c.v11),L21=c.v12/L11,L22=Math.sqrt(Math.max(c.v22-L21*L21,0)),z1=gauss(r),z2=gauss(r);
+  TS[0][m]=c.m1+L11*z1;TS[1][m]=c.m2+L21*z1+L22*z2;TS[2][m]=a;TS[3][m]=ph;TS[4][m]=s;
+ }
+ TSTAT=TS.map(stats);
+}
+function stats(a){let s=0,s2=0;for(const v of a){s+=v}const m=s/a.length;for(const v of a)s2+=(v-m)**2;return{m,sd:Math.sqrt(s2/(a.length-1))}}
+
+// fixed standard-normal draws for summarising the approximations
+const ZN=(()=>{const r=rng(99),z=[];for(let k=0;k<20000;k++)z.push([0,1,2,3,4].map(()=>gauss(r)));return z})();
+function approxSummary(kind){
+ if(!FIT.ok)return null;const m=FIT.m;let L;
+ if(kind==='full')L=chol(FIT.S);else L=eye(5).map((r,i)=>r.map((v,j)=>i===j?1/Math.sqrt(FIT.P[i][i]):0));
+ const cols=[0,1,2,3,4].map(()=>new Float64Array(ZN.length)),out=[0,0,0,0,0];
+ ZN.forEach((z,k)=>{for(let i=0;i<5;i++){let u=m[i];for(let j=0;j<=i;j++)u+=L[i][j]*z[j];const x=T(i).f(u);cols[i][k]=x;
+  if(i>=2&&(VARS[i].kind==='pos'?!(x>0):!(x>=-PI&&x<=PI)))out[i]++}});
+ return{st:cols.map(stats),out:out.map(v=>v/ZN.length)};
+}
+
+// ---------- display coordinates ----------
+const dispT=i=>st.axes==='u'?T(i):TF.none;
+const constrained=i=>i>=2&&(st.axes==='x'||st.tf[VARS[i].k]==='none');
+const periodicDisp=i=>i===3&&(constrained(3)||st.tf.p==='periodic');
+const reflectDisp=i=>VARS[i].kind==='pos'&&constrained(i);
+const label=i=>(st.axes==='x'||i<2||st.tf[VARS[i].k]==='none')?VARS[i].sym:T(i).lab(VARS[i].sym);
+let DS,R;
+function displaySamples(){DS=TS.map((a,i)=>{const t=dispT(i),o=new Float64Array(M);for(let k=0;k<M;k++)o[k]=t.inv(a[k]);return o})}
+function quant(sorted,q){const p=q*(sorted.length-1),i=Math.floor(p);return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*(p-i)}
+function computeRanges(){
+ R=DS.map((d,i)=>{const srt=Float64Array.from(d.filter(isFinite)).sort();const q1=quant(srt,.25),q3=quant(srt,.75),iqr=q3-q1;
+  let lo=Math.max(quant(srt,0.002),q1-3*iqr),hi=Math.min(quant(srt,0.998),q3+3*iqr);
+  if(FIT.ok){const sd=Math.sqrt(FIT.S[i][i]);let a=FIT.m[i]-4*sd,b=FIT.m[i]+4*sd;
+   if(st.axes==='x'&&i>=2){const t=T(i);if(t.periodic){if(b-a>=TAU){a=-PI;b=PI}else{a=wrap(a);b=wrap(b);if(a>b){a=-PI;b=PI}}}else{a=t.f(a);b=t.f(b)}}
+   lo=Math.min(lo,a);hi=Math.max(hi,b)}
+  const r0=lo,r1=hi,pad=0.06*(hi-lo||1);lo-=pad;hi+=pad;
+  if(constrained(i)){if(VARS[i].kind==='pos'&&r0>=0&&lo<0)lo=0;if(VARS[i].kind==='int'){if(r0>=-PI&&lo<-PI)lo=-PI;if(r1<=PI&&hi>PI)hi=PI}}
+  return[lo,hi]});
+}
+
+// ---------- densities on panel grids ----------
+const G=72,G1=220;
+const nodes=(lo,hi,n)=>Float64Array.from({length:n},(_,k)=>lo+(hi-lo)*k/(n-1));
+function lse(arr){const mx=Math.max(...arr);return mx===-Infinity?mx:mx+Math.log(arr.reduce((s,v)=>s+Math.exp(v-mx),0))}
+function approxPrec2(dist,i,j){
+ if(st.view==='cond'||dist==='mf'){const P=FIT.P;return[P[j][j],dist==='full'?P[i][j]:0,P[i][i]]}
+ const S=FIT.S,det=S[j][j]*S[i][i]-S[i][j]**2;return[S[i][i]/det,-S[i][j]/det,S[j][j]/det];
+}
+function pushLog(i,x,logq){ // log density in display coords at display value x of var i, given log q(u)
+ if(st.axes==='u')return logq(x);
+ const t=T(i);if(i>=2&&VARS[i].kind==='pos'&&!(x>0))return -Infinity;if(i===3&&!(x>=-PI&&x<=PI))return -Infinity;
+ const u0=t.inv(x);if(!isFinite(u0))return -Infinity;
+ if(!t.periodic)return logq(u0)-t.lj(u0);
+ return lse([-3,-2,-1,0,1,2,3].map(k=>logq(u0+TAU*k)));
+}
+function approx2(dist,i,j,xs,ys){
+ const[pjj,pij,pii]=approxPrec2(dist,i,j),m=FIT.m,Z=new Float64Array(G*G);
+ for(let iy=0;iy<G;iy++)for(let ix=0;ix<G;ix++){
+  Z[iy*G+ix]=pushLog(j,xs[ix],uj=>pushLog(i,ys[iy],ui=>{const a=uj-m[j],b=ui-m[i];return -0.5*(pjj*a*a+2*pij*a*b+pii*b*b)}));
+ }return Z;
+}
+function approx1(dist,i,xs){
+ const v=(st.view==='marg'&&dist==='full')?FIT.S[i][i]:1/FIT.P[i][i],m=FIT.m[i];
+ return Float64Array.from(xs,x=>pushLog(i,x,u=>-0.5*(u-m)**2/v));
+}
+function truthCond2(i,j,xs,ys){
+ const base=st.axes==='u'?FIT.m.slice():toX(FIT.m),f=st.axes==='u'?Lu:logpX,Z=new Float64Array(G*G),p=base.slice();
+ for(let iy=0;iy<G;iy++){p[i]=ys[iy];for(let ix=0;ix<G;ix++){p[j]=xs[ix];Z[iy*G+ix]=f(p)}}return Z;
+}
+function truthCond1(i,xs){const p=st.axes==='u'?FIT.m.slice():toX(FIT.m),f=st.axes==='u'?Lu:logpX;return Float64Array.from(xs,x=>{p[i]=x;return f(p)})}
+function variants(i,v){const o=[v];if(reflectDisp(i))o.push(-v);if(periodicDisp(i))o.push(v-TAU,v+TAU);return o}
+function bw(i,pow){const d=DS[i],srt=Float64Array.from(d).sort(),iqr=(quant(srt,.75)-quant(srt,.25))/1.349,sd=stats(d).sd;return 1.25*Math.min(sd,iqr||sd)*Math.pow(M,pow)}
+function blur(H,nx,ny,hx,hy){
+ const k=h=>{h=Math.max(h,0.5);const r=Math.ceil(3*h),w=[];for(let t=-r;t<=r;t++)w.push(Math.exp(-0.5*(t/h)**2));return{r,w}};
+ const kx=k(hx),T1=new Float64Array(H.length);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let s=0;for(let t=-kx.r;t<=kx.r;t++){const xx=x+t;if(xx>=0&&xx<nx)s+=H[y*nx+xx]*kx.w[t+kx.r]}T1[y*nx+x]=s}
+ if(ny===1)return T1;
+ const ky=k(hy),O=new Float64Array(H.length);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let s=0;for(let t=-ky.r;t<=ky.r;t++){const yy=y+t;if(yy>=0&&yy<ny)s+=T1[yy*nx+x]*ky.w[t+ky.r]}O[y*nx+x]=s}
+ return O;
+}
+function kde2(i,j){
+ const[xl,xh]=R[j],[yl,yh]=R[i],H=new Float64Array(G*G),sx=(G-1)/(xh-xl),sy=(G-1)/(yh-yl);
+ for(let k=0;k<M;k++){for(const vx of variants(j,DS[j][k])){const tx=(vx-xl)*sx;if(!(tx>=0&&tx<G-1))continue;const x0=tx|0,fx=tx-x0;
+  for(const vy of variants(i,DS[i][k])){const ty=(vy-yl)*sy;if(!(ty>=0&&ty<G-1))continue;const y0=ty|0,fy=ty-y0;
+   H[y0*G+x0]+=(1-fx)*(1-fy);H[y0*G+x0+1]+=fx*(1-fy);H[(y0+1)*G+x0]+=(1-fx)*fy;H[(y0+1)*G+x0+1]+=fx*fy}}}
+ return blur(H,G,G,bw(j,-1/6)*sx,bw(i,-1/6)*sy).map(v=>Math.log(v));
+}
+function kde1(i){
+ const[xl,xh]=R[i],H=new Float64Array(G1),s=(G1-1)/(xh-xl);
+ for(let k=0;k<M;k++)for(const v of variants(i,DS[i][k])){const t=(v-xl)*s;if(!(t>=0&&t<G1-1))continue;const x0=t|0,f=t-x0;H[x0]+=1-f;H[x0+1]+=f}
+ return blur(H,G1,1,0.9*bw(i,-0.2)*s,0).map(v=>Math.log(v));
+}
+function rel(Z){if(!Z)return null;let mx=-Infinity;for(const v of Z)if(v>mx)mx=v;return Z.map(v=>mx===-Infinity?0:Math.exp(v-mx))}
+function norm1(Z,lo,hi){if(!Z)return null;const r=rel(Z);const dx=(hi-lo)/(Z.length-1);let a=0;for(let k=0;k<r.length;k++)a+=r[k]*(k===0||k===r.length-1?.5:1);a*=dx;return r.map(v=>a>0?v/a:0)}
+
+let PAN;
+function computePanels(){
+ const need=st.dist==='true'||st.overlay;PAN={off:{},diag:{}};
+ for(let i=0;i<5;i++)for(let j=0;j<=i;j++){
+  const xs=nodes(R[j][0],R[j][1],i===j?G1:G),ys=nodes(R[i][0],R[i][1],G);
+  const sel=d=>{
+   if(d==='true'){if(i===j)return st.view==='cond'?truthCond1(i,xs):kde1(i);return st.view==='cond'?truthCond2(i,j,xs,ys):kde2(i,j)}
+   if(!FIT.ok)return null;return i===j?approx1(d,i,xs):approx2(d,i,j,xs,ys)};
+  const tru=need?sel('true'):null,cur=st.dist==='true'?tru:sel(st.dist);
+  if(i===j)PAN.diag[i]={cur:norm1(cur,...R[i]),tru:norm1(tru,...R[i])};
+  else PAN.off[i+','+j]={cur:rel(cur),tru:rel(tru)};
+ }
+}
+
+// ---------- drawing ----------
+let C={};
+const probeEl=document.createElement('span');probeEl.style.display='none';document.body.appendChild(probeEl);
+function readColors(){const g=n=>{probeEl.style.color=`var(${n})`;return getComputedStyle(probeEl).color};
+ const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
+ C={panel:g('--panel'),ink:g('--ink'),muted:g('--muted'),rule:g('--rule'),shade:g('--shade'),accent:g('--accent'),true:g('--s-true'),full:g('--s-full'),mf:g('--s-mf')};
+ C.rgb={true:rgb(C.true),full:rgb(C.full),mf:rgb(C.mf)};
+}
+const LEV=[1,2,3].map(k=>Math.exp(-k*k/2)),BANDS=LEV,BALPHA=[0,0.10,0.22,0.38];
+function ticks(lo,hi,n){const st0=(hi-lo)/n,mag=10**Math.floor(Math.log10(st0)),r=st0/mag,step=(r<1.5?1:r<3?2:r<7?5:10)*mag,o=[];
+ for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9*step;v+=step){const t=(v-lo)/(hi-lo);if(t>0.07&&t<0.93)o.push(+v.toPrecision(12))}return{o,dec:Math.max(0,-Math.floor(Math.log10(step)+1e-9))}}
+function contour(ctx,Z,L,px,py){
+ ctx.beginPath();
+ for(let y=0;y<G-1;y++)for(let x=0;x<G-1;x++){
+  const a=Z[y*G+x],b=Z[y*G+x+1],c=Z[(y+1)*G+x+1],d=Z[(y+1)*G+x];
+  const ia=a>=L,ib=b>=L,ic=c>=L,id=d>=L;if(ia===ib&&ib===ic&&ic===id)continue;
+  const P=[];
+  if(ia!==ib)P.push([x+(L-a)/(b-a),y]);if(ib!==ic)P.push([x+1,y+(L-b)/(c-b)]);
+  if(id!==ic)P.push([x+(L-d)/(c-d),y+1]);if(ia!==id)P.push([x,y+(L-a)/(d-a)]);
+  let segs=[];if(P.length===2)segs=[[P[0],P[1]]];
+  else if(P.length===4){const ctr=(a+b+c+d)/4>=L;segs=ctr===ia?[[P[0],P[1]],[P[2],P[3]]]:[[P[3],P[0]],[P[1],P[2]]]}
+  for(const[s0,s1]of segs){ctx.moveTo(px(s0[0]),py(s0[1]));ctx.lineTo(px(s1[0]),py(s1[1]))}
+ }ctx.stroke();
+}
+function fillBands(ctx,Z,X0,Y0,w,h,col,dpr){
+ const W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr)),oc=document.createElement('canvas');oc.width=W;oc.height=H;
+ const oct=oc.getContext('2d'),im=oct.createImageData(W,H),D8=im.data;
+ for(let py=0;py<H;py++){const gy=(1-(py+.5)/H)*(G-1),y0=Math.min(G-2,gy|0),fy=gy-y0;
+  for(let px=0;px<W;px++){const gx=(px+.5)/W*(G-1),x0=Math.min(G-2,gx|0),fx=gx-x0;
+   const v=(Z[y0*G+x0]*(1-fx)+Z[y0*G+x0+1]*fx)*(1-fy)+(Z[(y0+1)*G+x0]*(1-fx)+Z[(y0+1)*G+x0+1]*fx)*fy;
+   let b=0;for(const l of BANDS)if(v>=l)b++;if(!b)continue;const o=(py*W+px)*4;
+   D8[o]=col[0];D8[o+1]=col[1];D8[o+2]=col[2];D8[o+3]=Math.round(255*BALPHA[b])}}
+ oct.putImageData(im,0,0);ctx.drawImage(oc,X0,Y0,w,h);
+}
+function supportShade(ctx,i,axis,X0,Y0,w,h){
+ if(!constrained(i))return;const[lo,hi]=R[i],bad=VARS[i].kind==='pos'?[[lo,Math.min(0,hi)]]:[[lo,Math.min(-PI,hi)],[Math.max(PI,lo),hi]];
+ ctx.fillStyle=C.shade;
+ for(const[a,b]of bad){if(b<=a)continue;const t0=(a-lo)/(hi-lo),t1=(b-lo)/(hi-lo);
+  if(axis==='x')ctx.fillRect(X0+t0*w,Y0,(t1-t0)*w,h);else ctx.fillRect(X0,Y0+(1-t1)*h,w,(t1-t0)*h)}
+}
+function modePt(i){return st.axes==='u'?FIT.m[i]:toX(FIT.m)[i]}
+function drawPanel(ctx,X0,Y0,w,h,i,j,opt,dpr){
+ ctx.fillStyle=C.panel;ctx.fillRect(X0,Y0,w,h);
+ supportShade(ctx,j,'x',X0,Y0,w,h);if(i!==j)supportShade(ctx,i,'y',X0,Y0,w,h);
+ const col=C[st.dist],rgb=C.rgb[st.dist],showTru=st.dist!=='true'&&(st.overlay||!FIT.ok);
+ ctx.save();ctx.beginPath();ctx.rect(X0,Y0,w,h);ctx.clip();
+ if(i===j){
+  const d=PAN.diag[i],n=G1,curves=[];
+  if(d.cur)curves.push(d.cur);if(showTru&&d.tru)curves.push(d.tru);
+  const ymax=Math.max(1e-12,...curves.map(c=>Math.max(...c)))*1.1,px=k=>X0+k/(n-1)*w,py=v=>Y0+h-v/ymax*h;
+  if(d.cur){ctx.beginPath();ctx.moveTo(px(0),Y0+h);d.cur.forEach((v,k)=>ctx.lineTo(px(k),py(v)));ctx.lineTo(px(n-1),Y0+h);ctx.closePath();
+   ctx.fillStyle=`rgba(${rgb},0.16)`;ctx.fill();ctx.beginPath();d.cur.forEach((v,k)=>k?ctx.lineTo(px(k),py(v)):ctx.moveTo(px(k),py(v)));ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()}
+  if(showTru&&d.tru){ctx.setLineDash([5,4]);ctx.beginPath();d.tru.forEach((v,k)=>k?ctx.lineTo(px(k),py(v)):ctx.moveTo(px(k),py(v)));ctx.strokeStyle=C.true;ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([])}
+  if(FIT.ok||st.view==='cond'){const mx=X0+(modePt(i)-R[i][0])/(R[i][1]-R[i][0])*w;ctx.strokeStyle=C.muted;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(mx,Y0);ctx.lineTo(mx,Y0+h);ctx.stroke();ctx.setLineDash([])}
+ }else{
+  const p=PAN.off[i+','+j],px=gx=>X0+gx/(G-1)*w,py=gy=>Y0+h-gy/(G-1)*h;
+  if(p.cur){fillBands(ctx,p.cur,X0,Y0,w,h,rgb,dpr);ctx.strokeStyle=col;ctx.lineWidth=1.4;for(const L of LEV)contour(ctx,p.cur,L,px,py)}
+  if(showTru&&p.tru){ctx.strokeStyle=C.true;ctx.lineWidth=1.3;ctx.setLineDash([4,3]);for(const L of LEV)contour(ctx,p.tru,L,px,py);ctx.setLineDash([])}
+  const mx=X0+(modePt(j)-R[j][0])/(R[j][1]-R[j][0])*w,my=Y0+h-(modePt(i)-R[i][0])/(R[i][1]-R[i][0])*h,s=opt.big?8:5;
+  ctx.strokeStyle=C.ink;ctx.lineWidth=opt.big?2.5:2;ctx.beginPath();ctx.moveTo(mx-s,my-s);ctx.lineTo(mx+s,my+s);ctx.moveTo(mx-s,my+s);ctx.lineTo(mx+s,my-s);ctx.stroke();
+ }
+ if(!FIT.ok&&st.dist!=='true'&&opt.big){ctx.fillStyle=C.accent;ctx.font=`500 ${opt.big?16:12}px system-ui,sans-serif`;ctx.textAlign='left';ctx.fillText('No Laplace fit in this parameterisation',X0+6,Y0+(opt.big?22:15))}
+ ctx.restore();
+ ctx.strokeStyle=C.rule;ctx.lineWidth=1;ctx.strokeRect(X0+.5,Y0+.5,w-1,h-1);
+ const fs=opt.big?14:12;ctx.fillStyle=C.muted;ctx.font=`${fs}px system-ui,sans-serif`;
+ if(opt.xt){const{o,dec}=ticks(R[j][0],R[j][1],opt.big?6:3);ctx.textAlign='center';ctx.textBaseline='top';
+  for(const v of o){const x=X0+(v-R[j][0])/(R[j][1]-R[j][0])*w;ctx.fillRect(x,Y0+h,1,4);ctx.fillText(v.toFixed(dec),x,Y0+h+6)}}
+ if(opt.yt&&i!==j){const{o,dec}=ticks(R[i][0],R[i][1],opt.big?6:3);ctx.textAlign='right';ctx.textBaseline='middle';
+  for(const v of o){const y=Y0+h-(v-R[i][0])/(R[i][1]-R[i][0])*h;ctx.fillRect(X0-4,y,4,1);ctx.fillText(v.toFixed(dec),X0-6,y)}}
+ ctx.fillStyle=C.ink;ctx.font=`500 ${opt.big?17:14}px "Schibsted Grotesk",system-ui,sans-serif`;
+ if(opt.xl){ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(opt.big&&i===j?label(j)+'  (density)':label(j),X0+w/2,Y0+h+(opt.big?28:24))}
+ if(opt.yl&&i!==j){ctx.save();ctx.translate(X0-(opt.big?52:44),Y0+h/2);ctx.rotate(-PI/2);ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(label(i),0,0);ctx.restore()}
+}
+const cv=document.getElementById('cv'),fig=document.getElementById('fig');let LAY;
+function layout(){const W=fig.clientWidth,ML=W<480?54:66,MB=W<480?46:54,gap=W<480?3:6,ps=(W-ML-6-4*gap)/5;return{W,ML,MB,gap,ps,X:j=>ML+j*(ps+gap),Y:i=>6+i*(ps+gap)}}
+function drawAll(){
+ const dpr=window.devicePixelRatio||1,L=LAY=layout();cv.width=Math.round(L.W*dpr);cv.height=Math.round(L.W*dpr);
+ const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,L.W,L.W);
+ if(L.ps<20)return;
+ for(let i=0;i<5;i++)for(let j=0;j<=i;j++)drawPanel(ctx,L.X(j),L.Y(i),L.ps,L.ps,i,j,{xt:i===4,yt:j===0,xl:i===4,yl:j===0},dpr);
+ drawStrip();
+}
+// modal
+const modal=document.getElementById('modal'),mcv=document.getElementById('mcv');let MOD=null;
+function drawModal(){if(!MOD)return;const dpr=window.devicePixelRatio||1,W=mcv.clientWidth,H=mcv.clientHeight;mcv.width=Math.round(W*dpr);mcv.height=Math.round(H*dpr);
+ const ctx=mcv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.panel;ctx.fillRect(0,0,W,H);
+ const ml=78,mb=64,mt=48;drawPanel(ctx,ml,mt,W-ml-16,H-mt-mb,MOD[0],MOD[1],{xt:true,yt:true,xl:true,yl:true,big:true},dpr)}
+function openModal(i,j){MOD=[i,j];modal.classList.add('on');drawModal();document.getElementById('mclose').focus()}
+function closeModal(){MOD=null;modal.classList.remove('on')}
+document.getElementById('mclose').onclick=closeModal;modal.onclick=e=>{if(e.target===modal)closeModal()};
+function hit(e){if(!LAY)return null;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ for(let i=0;i<5;i++)for(let j=0;j<=i;j++){const X0=LAY.X(j),Y0=LAY.Y(i);if(x>=X0&&x<=X0+LAY.ps&&y>=Y0&&y<=Y0+LAY.ps)return{i,j,fx:(x-X0)/LAY.ps,fy:1-(y-Y0)/LAY.ps}}return null}
+const fmt=v=>Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(3);
+cv.addEventListener('mousemove',e=>{const h=hit(e),ro=document.getElementById('readout');if(!ro)return;
+ if(!h){ro.textContent='';return}const vx=R[h.j][0]+h.fx*(R[h.j][1]-R[h.j][0]),vy=R[h.i][0]+h.fy*(R[h.i][1]-R[h.i][0]);
+ ro.textContent=(h.i===h.j?`${label(h.j)} = ${fmt(vx)}`:`${label(h.j)} = ${fmt(vx)} · ${label(h.i)} = ${fmt(vy)}`)});
+cv.addEventListener('mouseleave',()=>{const ro=document.getElementById('readout');if(ro)ro.textContent=''});
+cv.addEventListener('click',e=>{const h=hit(e);if(h)openModal(h.i,h.j)});
+
+// data strip
+const sc=document.getElementById('strip');
+function drawStrip(){const dpr=window.devicePixelRatio||1,W=sc.clientWidth,H=sc.clientHeight;if(!W)return;sc.width=Math.round(W*dpr);sc.height=Math.round(H*dpr);
+ const ctx=sc.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ const ml=24,mb=18,y0=-1,y1=8,px=x=>ml+x/10*(W-ml-12),py=y=>(H-mb)-(y-y0)/(y1-y0)*(H-mb-4);
+ ctx.fillStyle=C.muted;ctx.font='12px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+ for(const t of[0,2,4,6,8,10])ctx.fillText(t,px(t),H-mb+3);ctx.textAlign='right';ctx.textBaseline='middle';for(const t of[0,4,8])ctx.fillText(t,ml-5,py(t));
+ const used=new Set(D.ids);XD.forEach((x,k)=>{ctx.beginPath();ctx.arc(px(x),py(YD[k]),used.has(k)?3:2.2,0,TAU);
+  if(used.has(k)){ctx.fillStyle=C.ink;ctx.fill()}else{ctx.strokeStyle=C.rule;ctx.lineWidth=1;ctx.stroke()}});
+ const x=toX(FIT.m);ctx.strokeStyle=C.accent;ctx.lineWidth=2;ctx.beginPath();
+ for(let k=0;k<=400;k++){const t=k/40,y=x[0]+x[1]*t+x[2]*Math.cos(TAU*t+x[3]);k?ctx.lineTo(px(t),py(y)):ctx.moveTo(px(t),py(y))}ctx.stroke();
+}
+
+// ---------- side panel text ----------
+function sideText(){
+ for(const k of['a','p','s']){const sym=VARS.find(v=>v.k===k).sym;document.getElementById('fx-'+k).innerHTML=st.tf[k]==='none'?NONEFX[k]:TF[st.tf[k]].fx(sym)}
+ const isNone=['a','p','s'].every(k=>st.tf[k]==='none'),isPy=st.tf.a==='log'&&st.tf.p==='logit'&&st.tf.s==='log';
+ document.getElementById('preNone').setAttribute('aria-pressed',isNone);document.getElementById('prePy').setAttribute('aria-pressed',isPy);
+ const fr=approxSummary('full'),mf=approxSummary('mf'),cell=(s,i)=>s?`${s.st[i].m.toFixed(3)} <small>±${s.st[i].sd.toFixed(3)}</small>`:'—';
+ document.getElementById('tbl').innerHTML='<thead><tr><th></th><th>Mode</th><th>True</th><th>Full-rank</th><th>Mean-field</th></tr></thead><tbody>'+
+  VARS.map((v,i)=>`<tr><td>${v.sym}</td><td>${FIT.x[i].toFixed(3)}</td><td>${TSTAT[i].m.toFixed(3)} <small>±${TSTAT[i].sd.toFixed(3)}</small></td><td>${cell(fr,i)}</td><td>${cell(mf,i)}</td></tr>`).join('')+'</tbody>';
+ const leaks=[];if(fr)[2,3,4].forEach(i=>{const a=fr.out[i],b=mf.out[i];if(a>5e-4||b>5e-4)leaks.push(`${VARS[i].sym}: ${(a*100).toFixed(1)}% (full-rank), ${(b*100).toFixed(1)}% (mean-field)`)});
+ document.getElementById('leak').innerHTML=leaks.length?`Mass outside support: ${leaks.join('; ')}`:'';
+ const s=document.getElementById('status');s.className='status'+(FIT.ok?'':' bad');
+ s.innerHTML=FIT.ok?`u* = (${FIT.m.map(v=>v.toFixed(3)).join(', ')})`:`<b>No Laplace fit</b>: ${FIT.why}`;
+}
+function legend(){
+ const name={true:'True posterior',full:'Full-rank Gaussian',mf:'Mean-field Gaussian'}[st.dist],showTru=st.dist!=='true'&&(st.overlay||!FIT.ok);
+ const sw=(c,dash)=>`<svg width="34" height="12" aria-hidden="true"><line x1="1" y1="6" x2="33" y2="6" stroke="${c}" stroke-width="${dash?1.6:2.4}" ${dash?'stroke-dasharray="5 4"':''}/></svg>`;
+ const view=st.view==='cond'?'Conditionals at the mode':'Marginals';
+ document.getElementById('legend').innerHTML=`<h2>${view}, ${st.axes==='u'?'transformed':'original'} space</h2>
+  <div class="li">${sw(C[st.dist])}${name}</div>${!FIT.ok&&st.dist!=='true'?'<div class="li" style="color:var(--accent);font-weight:500">No Laplace fit in this parameterisation</div>':''}${showTru?`<div class="li">${sw(C.true,true)}True posterior</div>`:''}
+  <div class="readout" id="readout"></div>`;
+
+}
+
+// ---------- orchestration ----------
+function busy(f){document.body.style.cursor='progress';requestAnimationFrame(()=>setTimeout(()=>{f();document.body.style.cursor=''},0))}
+function refit(){FIT=fit();displaySamples();computeRanges();sideText();redraw()}
+function redraw(){computePanels();legend();drawAll();drawModal()}
+function setSeg(id,key){const el=document.getElementById(id);el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st[key]))}
+function bindSeg(id,key,after){document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;setSeg(id,key);busy(after)})}
+bindSeg('segView','view',redraw);bindSeg('segDist','dist',redraw);
+bindSeg('segAxes','axes',()=>{displaySamples();computeRanges();redraw()});
+document.getElementById('overlay').onchange=e=>{st.overlay=e.target.checked;busy(redraw)};
+for(const k of['a','p','s'])document.getElementById('tf-'+k).onchange=e=>{st.tf[k]=e.target.value;busy(refit)};
+function preset(a,p,s){Object.assign(st.tf,{a,p,s});for(const k of['a','p','s'])document.getElementById('tf-'+k).value=st.tf[k];busy(refit)}
+document.getElementById('preNone').onclick=()=>preset('none','none','none');
+document.getElementById('prePy').onclick=()=>preset('log','logit','log');
+const ns=document.getElementById('nslider'),nv=document.getElementById('nval');let nt;
+const setN=()=>{st.n=+ns.value;busy(()=>{setData();sampleTruth();refit()})};
+ns.addEventListener('input',()=>{nv.textContent=ns.value;clearTimeout(nt);nt=setTimeout(setN,250)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeModal();return}
+ if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=e.key.toLowerCase();
+ if(k==='1'||k==='2'||k==='3'){st.dist=['true','full','mf'][+k-1];setSeg('segDist','dist');busy(redraw)}
+ else if(k==='v'){st.view=st.view==='cond'?'marg':'cond';setSeg('segView','view');busy(redraw)}
+ else if(k==='a'){st.axes=st.axes==='u'?'x':'u';setSeg('segAxes','axes');busy(()=>{displaySamples();computeRanges();redraw()})}
+ else if(k==='o'){st.overlay=!st.overlay;document.getElementById('overlay').checked=st.overlay;busy(redraw)}
+});
+let rq;const ro=new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{drawAll();drawModal()})});ro.observe(fig);ro.observe(sc);
+const retheme=()=>{readColors();legend();drawAll();drawModal()};
+const mo=new MutationObserver(retheme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+if(document.fonts)document.fonts.ready.then(()=>{drawAll()});
+
+for(const k of['a','p','s'])document.getElementById('tf-'+k).value=st.tf[k];
+readColors();setData();sampleTruth();refit();
+}
+</script>
+</body>
+</html>

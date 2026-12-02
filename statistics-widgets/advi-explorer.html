@@ -259,20 +259,28 @@ function gridPass(aLo,aHi,sLo,sHi,na,ns,np){
  for(let ia=0;ia<na;ia++){const a=aLo+(ia+.5)*da;for(let is=0;is<ns;is++){const s=sLo+(is+.5)*ds;for(let ip=0;ip<np;ip++){
   const v=condLP(a,cps[ip],sps[ip],s).lp,o=(ia*ns+is)*np+ip;lp[o]=v;if(v>mx)mx=v}}}
  let a0=na,a1=-1,s0=ns,s1=-1;
- for(let ia=0;ia<na;ia++)for(let is=0;is<ns;is++)for(let ip=0;ip<np;ip++)if(lp[(ia*ns+is)*np+ip]>mx-18){if(ia<a0)a0=ia;if(ia>a1)a1=ia;if(is<s0)s0=is;if(is>s1)s1=is}
+ for(let ia=0;ia<na;ia++)for(let is=0;is<ns;is++)for(let ip=0;ip<np;ip++)if(lp[(ia*ns+is)*np+ip]>mx-30){if(ia<a0)a0=ia;if(ia>a1)a1=ia;if(is<s0)s0=is;if(is>s1)s1=is}
  return{lp,mx,na,ns,np,aLo,sLo,da,ds,dp,box:[Math.max(0,aLo+(a0-1)*da),aLo+(a1+2)*da,Math.max(0,sLo+(s0-1)*ds),sLo+(s1+2)*ds]};
 }
-const M=50000;let TS,TSTAT;
+const M=50000;let TS,TSTAT,GR;
 function sampleTruth(){
  let g=gridPass(0,6,0,6,48,48,120);
  g=gridPass(...g.box,48,48,180);
- g=gridPass(...g.box,96,96,360);
- const N=g.lp.length,cdf=new Float64Array(N);let acc=0;
- for(let k=0;k<N;k++){acc+=Math.exp(g.lp[k]-g.mx);cdf[k]=acc}
+ g=gridPass(...g.box,80,80,288);
+ const{na,ns,np}=g,N=g.lp.length,W=new Float64Array(N),M1=new Float32Array(N),M2=new Float32Array(N),cdf=new Float64Array(N);let acc=0;
+ const cps=new Float64Array(np),sps=new Float64Array(np);for(let k=0;k<np;k++){const ph=-PI+(k+.5)*g.dp;cps[k]=Math.cos(ph);sps[k]=Math.sin(ph)}
+ const Wa=new Float64Array(na),Wp=new Float64Array(np),Ws=new Float64Array(ns),Wap=new Float64Array(na*np),Was=new Float64Array(na*ns),Wps=new Float64Array(np*ns);
+ for(let ia=0;ia<na;ia++){const a=g.aLo+(ia+.5)*g.da;for(let is=0;is<ns;is++){const s=g.sLo+(is+.5)*g.ds;for(let ip=0;ip<np;ip++){
+  const o=(ia*ns+is)*np+ip,l=g.lp[o]-g.mx;
+  if(l>-40){const w=Math.exp(l),c=condLP(a,cps[ip],sps[ip],s);W[o]=w;M1[o]=c.m1;M2[o]=c.m2;
+   Wa[ia]+=w;Wp[ip]+=w;Ws[is]+=w;Wap[ia*np+ip]+=w;Was[ia*ns+is]+=w;Wps[ip*ns+is]+=w}
+  acc+=W[o];cdf[o]=acc}}}
+ const V=[];for(let is=0;is<ns;is++){const s=g.sLo+(is+.5)*g.ds,s2=s*s,A11=1+Q.n/s2,A12=Q.x/s2,A22=1+Q.xx/s2,det=A11*A22-A12*A12;V.push([A22/det,-A12/det,A11/det])}
+ GR={...g,W,M1,M2,V,Wa,Wp,Ws,Wap,Was,Wps};
  const r=rng(12345);TS=[0,1,2,3,4].map(()=>new Float64Array(M));
  for(let m=0;m<M;m++){
   const t=r()*acc;let lo=0,hi=N-1;while(lo<hi){const mid=(lo+hi)>>1;if(cdf[mid]<t)lo=mid+1;else hi=mid}
-  const ip=lo%g.np,is=((lo-ip)/g.np)%g.ns,ia=Math.floor(lo/(g.np*g.ns));
+  const ip=lo%np,is=((lo-ip)/np)%ns,ia=Math.floor(lo/(np*ns));
   const a=g.aLo+(ia+r())*g.da,s=g.sLo+(is+r())*g.ds,ph=-PI+(ip+r())*g.dp;
   const c=condLP(a,Math.cos(ph),Math.sin(ph),s),L11=Math.sqrt(c.v11),L21=c.v12/L11,L22=Math.sqrt(Math.max(c.v22-L21*L21,0)),z1=gauss(r),z2=gauss(r);
   TS[0][m]=c.m1+L11*z1;TS[1][m]=c.m2+L21*z1+L22*z2;TS[2][m]=a;TS[3][m]=ph;TS[4][m]=s;
@@ -295,19 +303,21 @@ function approxSummary(kind){
 // ---------- display coordinates ----------
 const dispT=i=>st.axes==='u'?T(i):TF.none;
 const constrained=i=>i>=2&&(st.axes==='x'||st.tf[VARS[i].k]==='none');
-const periodicDisp=i=>i===3&&(constrained(3)||st.tf.p==='periodic');
-const reflectDisp=i=>VARS[i].kind==='pos'&&constrained(i);
 const label=i=>(st.axes==='x'||i<2||st.tf[VARS[i].k]==='none')?VARS[i].sym:T(i).lab(VARS[i].sym);
 let DS,R;
 function displaySamples(){DS=TS.map((a,i)=>{const t=dispT(i),o=new Float64Array(M);for(let k=0;k<M;k++)o[k]=t.inv(a[k]);return o})}
 function quant(sorted,q){const p=q*(sorted.length-1),i=Math.floor(p);return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*(p-i)}
 function computeRanges(){
- R=DS.map((d,i)=>{const srt=Float64Array.from(d.filter(isFinite)).sort();const q1=quant(srt,.25),q3=quant(srt,.75),iqr=q3-q1;
-  let lo=Math.max(quant(srt,0.002),q1-3*iqr),hi=Math.min(quant(srt,0.998),q3+3*iqr);
-  if(FIT.ok){const sd=Math.sqrt(FIT.S[i][i]);let a=FIT.m[i]-4*sd,b=FIT.m[i]+4*sd;
+ R=DS.map((d,i)=>{const srt=Float64Array.from(d.filter(isFinite)).sort(),q1=quant(srt,.25),q3=quant(srt,.75),iqr=(q3-q1)||1e-3;
+  let wl=q1-6*iqr,wh=q3+6*iqr;
+  if(constrained(i)){if(VARS[i].kind==='pos')wl=Math.max(wl,0);else{wl=Math.max(wl,-PI);wh=Math.min(wh,PI)}}
+  const n=400,den=truth1D(i,wl,wh,n),th=Math.max(...den)*Math.exp(-21),h=(wh-wl)/(n-1);let k0=0,k1=n-1;
+  while(k0<n-1&&!(den[k0]>th))k0++;while(k1>0&&!(den[k1]>th))k1--;
+  let lo=wl+Math.max(0,k0-1)*h,hi=wl+Math.min(n-1,k1+1)*h;
+  if(FIT.ok){const sd=Math.sqrt(FIT.S[i][i]);let a=FIT.m[i]-6.3*sd,b=FIT.m[i]+6.3*sd;
    if(st.axes==='x'&&i>=2){const t=T(i);if(t.periodic){if(b-a>=TAU){a=-PI;b=PI}else{a=wrap(a);b=wrap(b);if(a>b){a=-PI;b=PI}}}else{a=t.f(a);b=t.f(b)}}
    lo=Math.min(lo,a);hi=Math.max(hi,b)}
-  const r0=lo,r1=hi,pad=0.06*(hi-lo||1);lo-=pad;hi+=pad;
+  const r0=lo,r1=hi,pad=0.04*(hi-lo||1);lo-=pad;hi+=pad;
   if(constrained(i)){if(VARS[i].kind==='pos'&&r0>=0&&lo<0)lo=0;if(VARS[i].kind==='int'){if(r0>=-PI&&lo<-PI)lo=-PI;if(r1<=PI&&hi>PI)hi=PI}}
   return[lo,hi]});
 }
@@ -342,8 +352,6 @@ function truthCond2(i,j,xs,ys){
  for(let iy=0;iy<G;iy++){p[i]=ys[iy];for(let ix=0;ix<G;ix++){p[j]=xs[ix];Z[iy*G+ix]=f(p)}}return Z;
 }
 function truthCond1(i,xs){const p=st.axes==='u'?FIT.m.slice():toX(FIT.m),f=st.axes==='u'?Lu:logpX;return Float64Array.from(xs,x=>{p[i]=x;return f(p)})}
-function variants(i,v){const o=[v];if(reflectDisp(i))o.push(-v);if(periodicDisp(i))o.push(v-TAU,v+TAU);return o}
-function bw(i,pow){const d=DS[i],srt=Float64Array.from(d).sort(),iqr=(quant(srt,.75)-quant(srt,.25))/1.349,sd=stats(d).sd;return 1.25*Math.min(sd,iqr||sd)*Math.pow(M,pow)}
 function blur(H,nx,ny,hx,hy){
  const k=h=>{h=Math.max(h,0.5);const r=Math.ceil(3*h),w=[];for(let t=-r;t<=r;t++)w.push(Math.exp(-0.5*(t/h)**2));return{r,w}};
  const kx=k(hx),T1=new Float64Array(H.length);
@@ -353,18 +361,78 @@ function blur(H,nx,ny,hx,hy){
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let s=0;for(let t=-ky.r;t<=ky.r;t++){const yy=y+t;if(yy>=0&&yy<ny)s+=T1[yy*nx+x]*ky.w[t+ky.r]}O[y*nx+x]=s}
  return O;
 }
-function kde2(i,j){
- const[xl,xh]=R[j],[yl,yh]=R[i],H=new Float64Array(G*G),sx=(G-1)/(xh-xl),sy=(G-1)/(yh-yl);
- for(let k=0;k<M;k++){for(const vx of variants(j,DS[j][k])){const tx=(vx-xl)*sx;if(!(tx>=0&&tx<G-1))continue;const x0=tx|0,fx=tx-x0;
-  for(const vy of variants(i,DS[i][k])){const ty=(vy-yl)*sy;if(!(ty>=0&&ty<G-1))continue;const y0=ty|0,fy=ty-y0;
-   H[y0*G+x0]+=(1-fx)*(1-fy);H[y0*G+x0+1]+=fx*(1-fy);H[(y0+1)*G+x0]+=(1-fx)*fy;H[(y0+1)*G+x0+1]+=fx*fy}}}
- return blur(H,G,G,bw(j,-1/6)*sx,bw(i,-1/6)*sy).map(v=>Math.log(v));
+// exact true marginals from the (alpha,phi,sigma) grid; (c0,c1) | grid cell is Gaussian
+const gcount=b=>b===2?GR.na:b===3?GR.np:GR.ns,gstart=b=>b===2?GR.aLo:b===3?-PI:GR.sLo,gstep=b=>b===2?GR.da:b===3?GR.dp:GR.ds;
+function splatTable(b,lo,hi,n){ // exact mass of each grid cell (tent profile, half-width one cell) in each display-node bin
+ const cnt=gcount(b),x0=gstart(b),dx=gstep(b),h=(hi-lo)/(n-1),xe=new Float64Array(n+1),out=[];
+ const per=b===3,fwd=dispT(b)===TF.none?(e=>e):T(b).f,unwrapped=per&&st.axes==='u'&&st.tf.p==='periodic';
+ for(let k=0;k<=n;k++){const e=lo+(k-0.5)*h;xe[k]=unwrapped?e:fwd(e)}
+ for(let c=0;c<cnt;c++){
+  const cx=x0+(c+.5)*dx,F=x=>{const t=(x-cx)/dx;return t<=-1?0:t<=0?(1+t)*(1+t)/2:t<1?1-(1-t)*(1-t)/2:1};
+  const mass=per?(xa,xb)=>{let m=0;for(let j=-2;j<=2;j++)m+=F(xb+TAU*j)-F(xa+TAU*j);return m}
+   :(xa,xb)=>{const a=Math.max(xa,0),b2=Math.max(xb,0);return b2>a?F(b2)-F(a)+F(-a)-F(-b2):0};
+  const nd=[],wt=[];
+  for(let k=0;k<n;k++){const w=mass(xe[k],xe[k+1]);if(w>1e-14){nd.push(k);wt.push(w)}}
+  out.push([Int32Array.from(nd),Float64Array.from(wt)]);
+ }return out;
 }
-function kde1(i){
- const[xl,xh]=R[i],H=new Float64Array(G1),s=(G1-1)/(xh-xl);
- for(let k=0;k<M;k++)for(const v of variants(i,DS[i][k])){const t=(v-xl)*s;if(!(t>=0&&t<G1-1))continue;const x0=t|0,f=t-x0;H[x0]+=1-f;H[x0+1]+=f}
- return blur(H,G1,1,0.9*bw(i,-0.2)*s,0).map(v=>Math.log(v));
+function gaussRow(out,base,n,x0,h,mu,v,w){ // out[base+k] += w N(x0+kh; mu, v), by recurrence
+ if(!(w>0))return;const c=w/Math.sqrt(TAU*v),q=Math.exp(-h*h/v);
+ let k=Math.round((mu-x0)/h);k=k<0?0:k>n-1?n-1:k;
+ let d=x0+k*h-mu,g=c*Math.exp(-d*d/(2*v)),r=Math.exp(-(2*d*h+h*h)/(2*v));
+ for(let t=k;t<n&&g>0;t++){out[base+t]+=g;g*=r;r*=q}
+ d-=h;g=c*Math.exp(-d*d/(2*v));r=Math.exp(-(h*h-2*d*h)/(2*v));
+ for(let t=k-1;t>=0&&g>0;t--){out[base+t]+=g;g*=r;r*=q}
 }
+function thetaMarg1(b,lo,hi,n){const T1=splatTable(b,lo,hi,n),Wb=b===2?GR.Wa:b===3?GR.Wp:GR.Ws,out=new Float64Array(n);
+ for(let t=0;t<Wb.length;t++){const w=Wb[t];if(!w)continue;const[nd,wt]=T1[t];for(let q=0;q<nd.length;q++)out[nd[q]]+=w*wt[q]}
+ return blur(out,n,1,0.7,0)}
+function cMarg1(a,lo,hi,n){
+ const out=new Float64Array(n),E=3*n,h=(hi-lo)/(n-1),el=lo-n*h,H=new Float64Array(E),Mu=a?GR.M2:GR.M1,{na,ns,np,W}=GR;
+ for(let is=0;is<ns;is++){if(!GR.Ws[is])continue;H.fill(0);const v=GR.V[is][a?2:0];
+  for(let ia=0;ia<na;ia++){const b0=(ia*ns+is)*np;for(let ip=0;ip<np;ip++){const w=W[b0+ip];if(!w)continue;const mu=Mu[b0+ip],tt=(mu-el)/h;
+   if(tt>=0&&tt<=E-1){const i0=Math.min(E-2,Math.floor(tt)),f=tt-i0;H[i0]+=w*(1-f);H[i0+1]+=w*f}else gaussRow(out,0,n,lo,h,mu,v,w)}}
+  for(let k=0;k<E;k++)if(H[k])gaussRow(out,0,n,lo,h,el+k*h,v,H[k]);
+ }return out;
+}
+const truth1D=(i,lo,hi,n)=>i<2?cMarg1(i,lo,hi,n):thetaMarg1(i,lo,hi,n);
+function thetaMarg2(i,j){
+ const Tx=splatTable(j,R[j][0],R[j][1],G),Ty=splatTable(i,R[i][0],R[i][1],G),ni=gcount(i),nj=gcount(j),out=new Float64Array(G*G);
+ const tab=j===2?(i===3?GR.Wap:GR.Was):GR.Wps;
+ for(let tj=0;tj<nj;tj++){const[nx,wx]=Tx[tj];if(!nx.length)continue;
+  for(let ti=0;ti<ni;ti++){const w=tab[tj*ni+ti];if(!w)continue;const[ny,wy]=Ty[ti];
+   for(let b=0;b<ny.length;b++){const o=ny[b]*G,wb=w*wy[b];for(let a=0;a<nx.length;a++)out[o+nx[a]]+=wb*wx[a]}}}
+ return blur(out,G,G,0.7,0.7);
+}
+function cThetaMarg(a,b){ // x = c_a, y = theta_b
+ const[xl,xh]=R[a],h=(xh-xl)/(G-1),Ty=splatTable(b,R[b][0],R[b][1],G),nb=gcount(b),E=3*G,el=xl-G*h,Mu=a?GR.M2:GR.M1,{na,ns,np,W}=GR;
+ const Rb=new Float64Array(nb*G),H=new Float64Array(nb*E),out=new Float64Array(G*G);
+ for(let is=0;is<ns;is++){if(!GR.Ws[is])continue;H.fill(0);const v=GR.V[is][a?2:0];
+  for(let ia=0;ia<na;ia++){const b0=(ia*ns+is)*np;for(let ip=0;ip<np;ip++){const w=W[b0+ip];if(!w)continue;
+   const tb=b===2?ia:b===3?ip:is,mu=Mu[b0+ip],tt=(mu-el)/h;
+   if(tt>=0&&tt<=E-1){const i0=Math.min(E-2,Math.floor(tt)),f=tt-i0;H[tb*E+i0]+=w*(1-f);H[tb*E+i0+1]+=w*f}else gaussRow(Rb,tb*G,G,xl,h,mu,v,w)}}
+  for(let tb=0;tb<nb;tb++){const o=tb*E;for(let k=0;k<E;k++){const w=H[o+k];if(w)gaussRow(Rb,tb*G,G,xl,h,el+k*h,v,w)}}
+ }
+ for(let tb=0;tb<nb;tb++){const[ny,wy]=Ty[tb];if(!ny.length)continue;
+  for(let q=0;q<ny.length;q++){const o=ny[q]*G,ww=wy[q];for(let x=0;x<G;x++)out[o+x]+=ww*Rb[tb*G+x]}}
+ return blur(out,G,G,0.5,0.7);
+}
+function biv(out,xl,hx,yl,hy,mx,my,V,w){const vxx=V[0],vxy=V[1],vyy=V[2],b=vxy/vyy,vc=vxx-vxy*b,cy=w/Math.sqrt(TAU*vyy);
+ for(let iy=0;iy<G;iy++){const y=yl+iy*hy,py=cy*Math.exp(-((y-my)**2)/(2*vyy));if(py>0)gaussRow(out,iy*G,G,xl,hx,mx+b*(y-my),vc,py)}}
+function ccMarg(){ // x = c0, y = c1
+ const[xl,xh]=R[0],[yl,yh]=R[1],hx=(xh-xl)/(G-1),hy=(yh-yl)/(G-1),NB=36,bx=(xh-xl)/(NB-1),by=(yh-yl)/(NB-1),E=3*NB,ex=xl-NB*bx,ey=yl-NB*by,{na,ns,np,W,M1,M2}=GR;
+ const H=new Float64Array(E*E),out=new Float64Array(G*G);
+ for(let is=0;is<ns;is++){if(!GR.Ws[is])continue;H.fill(0);const V=GR.V[is];
+  for(let ia=0;ia<na;ia++){const b0=(ia*ns+is)*np;for(let ip=0;ip<np;ip++){const w=W[b0+ip];if(!w)continue;
+   const tx=(M1[b0+ip]-ex)/bx,ty=(M2[b0+ip]-ey)/by;
+   if(tx>=0&&tx<=E-1&&ty>=0&&ty<=E-1){const x0=Math.min(E-2,Math.floor(tx)),y0=Math.min(E-2,Math.floor(ty)),fx=tx-x0,fy=ty-y0;
+    H[y0*E+x0]+=w*(1-fx)*(1-fy);H[y0*E+x0+1]+=w*fx*(1-fy);H[(y0+1)*E+x0]+=w*(1-fx)*fy;H[(y0+1)*E+x0+1]+=w*fx*fy}
+   else biv(out,xl,hx,yl,hy,M1[b0+ip],M2[b0+ip],V,w)}}
+  for(let k=0;k<E*E;k++)if(H[k])biv(out,xl,hx,yl,hy,ex+(k%E)*bx,ey+Math.floor(k/E)*by,V,H[k]);
+ }return out;
+}
+const truthMarg1=i=>truth1D(i,R[i][0],R[i][1],G1).map(v=>Math.log(v));
+const truthMarg2=(i,j)=>(i<2?ccMarg():j<2?cThetaMarg(j,i):thetaMarg2(i,j)).map(v=>Math.log(v));
 function rel(Z){if(!Z)return null;let mx=-Infinity;for(const v of Z)if(v>mx)mx=v;return Z.map(v=>mx===-Infinity?0:Math.exp(v-mx))}
 function norm1(Z,lo,hi){if(!Z)return null;const r=rel(Z);const dx=(hi-lo)/(Z.length-1);let a=0;for(let k=0;k<r.length;k++)a+=r[k]*(k===0||k===r.length-1?.5:1);a*=dx;return r.map(v=>a>0?v/a:0)}
 
@@ -374,7 +442,7 @@ function computePanels(){
  for(let i=0;i<5;i++)for(let j=0;j<=i;j++){
   const xs=nodes(R[j][0],R[j][1],i===j?G1:G),ys=nodes(R[i][0],R[i][1],G);
   const sel=d=>{
-   if(d==='true'){if(i===j)return st.view==='cond'?truthCond1(i,xs):kde1(i);return st.view==='cond'?truthCond2(i,j,xs,ys):kde2(i,j)}
+   if(d==='true'){if(i===j)return st.view==='cond'?truthCond1(i,xs):truthMarg1(i);return st.view==='cond'?truthCond2(i,j,xs,ys):truthMarg2(i,j)}
    if(!FIT.ok)return null;return i===j?approx1(d,i,xs):approx2(d,i,j,xs,ys)};
   const tru=need?sel('true'):null,cur=st.dist==='true'?tru:sel(st.dist);
   if(i===j)PAN.diag[i]={cur:norm1(cur,...R[i]),tru:norm1(tru,...R[i])};
@@ -390,21 +458,29 @@ function readColors(){const g=n=>{probeEl.style.color=`var(${n})`;return getComp
  C={panel:g('--panel'),ink:g('--ink'),muted:g('--muted'),rule:g('--rule'),shade:g('--shade'),accent:g('--accent'),true:g('--s-true'),full:g('--s-full'),mf:g('--s-mf')};
  C.rgb={true:rgb(C.true),full:rgb(C.full),mf:rgb(C.mf)};
 }
-const LEV=[1,2,3].map(k=>Math.exp(-k*k/2)),BANDS=LEV,BALPHA=[0,0.10,0.22,0.38];
+const LEV=[1,2,3,4,5,6].map(k=>Math.exp(-k*k/2)),BANDS=LEV,BALPHA=[0,0.05,0.09,0.14,0.20,0.27,0.36];
 function ticks(lo,hi,n){const st0=(hi-lo)/n,mag=10**Math.floor(Math.log10(st0)),r=st0/mag,step=(r<1.5?1:r<3?2:r<7?5:10)*mag,o=[];
  for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9*step;v+=step){const t=(v-lo)/(hi-lo);if(t>0.07&&t<0.93)o.push(+v.toPrecision(12))}return{o,dec:Math.max(0,-Math.floor(Math.log10(step)+1e-9))}}
 function contour(ctx,Z,L,px,py){
- ctx.beginPath();
+ const segs=[];
  for(let y=0;y<G-1;y++)for(let x=0;x<G-1;x++){
   const a=Z[y*G+x],b=Z[y*G+x+1],c=Z[(y+1)*G+x+1],d=Z[(y+1)*G+x];
   const ia=a>=L,ib=b>=L,ic=c>=L,id=d>=L;if(ia===ib&&ib===ic&&ic===id)continue;
   const P=[];
   if(ia!==ib)P.push([x+(L-a)/(b-a),y]);if(ib!==ic)P.push([x+1,y+(L-b)/(c-b)]);
   if(id!==ic)P.push([x+(L-d)/(c-d),y+1]);if(ia!==id)P.push([x,y+(L-a)/(d-a)]);
-  let segs=[];if(P.length===2)segs=[[P[0],P[1]]];
-  else if(P.length===4){const ctr=(a+b+c+d)/4>=L;segs=ctr===ia?[[P[0],P[1]],[P[2],P[3]]]:[[P[3],P[0]],[P[1],P[2]]]}
-  for(const[s0,s1]of segs){ctx.moveTo(px(s0[0]),py(s0[1]));ctx.lineTo(px(s1[0]),py(s1[1]))}
- }ctx.stroke();
+  if(P.length===2)segs.push([P[0],P[1]]);
+  else if(P.length===4){const ctr=(a+b+c+d)/4>=L;if(ctr===ia)segs.push([P[0],P[1]],[P[2],P[3]]);else segs.push([P[3],P[0]],[P[1],P[2]])}
+ }
+ // join segments into polylines so dash patterns run continuously
+ const key=p=>p[0].toFixed(6)+','+p[1].toFixed(6),m=new Map();
+ segs.forEach((sg,i)=>{for(const e of sg){const k=key(e);if(!m.has(k))m.set(k,[]);m.get(k).push(i)}});
+ const used=new Uint8Array(segs.length);ctx.beginPath();
+ for(let i=0;i<segs.length;i++){if(used[i])continue;used[i]=1;const line=[segs[i][0],segs[i][1]];
+  for(const atEnd of[true,false])for(;;){const e=atEnd?line[line.length-1]:line[0],ke=key(e),j=(m.get(ke)||[]).find(q=>!used[q]);
+   if(j===undefined)break;used[j]=1;const n=key(segs[j][0])===ke?segs[j][1]:segs[j][0];atEnd?line.push(n):line.unshift(n)}
+  line.forEach((q,k)=>k?ctx.lineTo(px(q[0]),py(q[1])):ctx.moveTo(px(q[0]),py(q[1])))}
+ ctx.stroke();
 }
 function fillBands(ctx,Z,X0,Y0,w,h,col,dpr){
  const W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr)),oc=document.createElement('canvas');oc.width=W;oc.height=H;
@@ -438,8 +514,8 @@ function drawPanel(ctx,X0,Y0,w,h,i,j,opt,dpr){
   if(FIT.ok||st.view==='cond'){const mx=X0+(modePt(i)-R[i][0])/(R[i][1]-R[i][0])*w;ctx.strokeStyle=C.muted;ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(mx,Y0);ctx.lineTo(mx,Y0+h);ctx.stroke();ctx.setLineDash([])}
  }else{
   const p=PAN.off[i+','+j],px=gx=>X0+gx/(G-1)*w,py=gy=>Y0+h-gy/(G-1)*h;
-  if(p.cur){fillBands(ctx,p.cur,X0,Y0,w,h,rgb,dpr);ctx.strokeStyle=col;ctx.lineWidth=1.4;for(const L of LEV)contour(ctx,p.cur,L,px,py)}
-  if(showTru&&p.tru){ctx.strokeStyle=C.true;ctx.lineWidth=1.3;ctx.setLineDash([4,3]);for(const L of LEV)contour(ctx,p.tru,L,px,py);ctx.setLineDash([])}
+  if(p.cur){fillBands(ctx,p.cur,X0,Y0,w,h,rgb,dpr);ctx.strokeStyle=col;ctx.lineWidth=1.1;for(const L of LEV)contour(ctx,p.cur,L,px,py)}
+  if(showTru&&p.tru){ctx.strokeStyle=C.true;ctx.lineWidth=1.1;ctx.setLineDash([4,3]);for(const L of LEV)contour(ctx,p.tru,L,px,py);ctx.setLineDash([])}
   const mx=X0+(modePt(j)-R[j][0])/(R[j][1]-R[j][0])*w,my=Y0+h-(modePt(i)-R[i][0])/(R[i][1]-R[i][0])*h,s=opt.big?8:5;
   ctx.strokeStyle=C.ink;ctx.lineWidth=opt.big?2.5:2;ctx.beginPath();ctx.moveTo(mx-s,my-s);ctx.lineTo(mx+s,my+s);ctx.moveTo(mx-s,my+s);ctx.lineTo(mx+s,my-s);ctx.stroke();
  }

@@ -17268,7 +17268,7 @@ function draw(){
       s+=`<circle cx="${x}" cy="${y}" r="${model?4:4.5}" style="fill:${edge?'var(--card)':col};stroke:${edge?col:'var(--card)'}" stroke-width="2"/>`}}
   // hit targets
   for(let b=0;b<B;b++){const x0=cat?ml+band*b:xs(xa.lo+b*xa.w),w=cat?band:xa.w/(xa.hi-xa.lo)*pw;s+=`<rect class="hit" data-b="${b}" x="${x0}" y="${mt}" width="${w}" height="${ph}" fill="transparent"/>`}
-  svg.innerHTML=`<style>.tk{font-size:${narrow?11:12}px;fill:var(--ink2);font-variant-numeric:tabular-nums}.at{font-size:13px;fill:var(--ink2);font-weight:500}.hit:hover{fill:var(--ink);fill-opacity:.04}</style>`+s;
+  svg.innerHTML=`<style>.tk{font-size:${narrow?11:12}px;fill:var(--ink2);font-variant-numeric:tabular-nums}.at{font-size:13px;fill:var(--ink2);font-weight:500}.hit:hover,.hit.ls-hover{fill:var(--ink);fill-opacity:.04}</style>`+s;
   LAST={type:'line',cc,ms,model};
   legend(gr,model);caption(cc,gr,model);table();drawHist();
 }
@@ -17286,7 +17286,7 @@ function drawMap(svg,W,H,model){
   for(const t of xt){const x=ml+pw*(t-xa.lo)/(xa.hi-xa.lo);s+=`<line x1="${x}" x2="${x}" y1="${mt+ph}" y2="${mt+ph+5}" style="stroke:var(--axis)"/><text x="${x}" y="${mt+ph+19}" text-anchor="middle" class="tk">${fmtN(xa.inv(t))}</text>`}
   for(const t of yt){const y=mt+ph*(1-(t-ya.lo)/(ya.hi-ya.lo));s+=`<line x1="${ml-5}" x2="${ml}" y1="${y}" y2="${y}" style="stroke:var(--axis)"/><text x="${ml-8}" y="${y+4}" text-anchor="end" class="tk">${fmtN(ya.inv(t))}</text>`}
   s+=`<text x="${ml+pw/2}" y="${H-6}" text-anchor="middle" class="at">${esc(VARS[S.x].label)}${xa.log?' (log scale)':''}</text><text transform="translate(14 ${mt+ph/2}) rotate(-90)" text-anchor="middle" class="at">${esc(VARS[S.by].label)}${ya.log?' (log)':''}</text>`;
-  svg.innerHTML=`<style>.tk{font-size:${narrow?11:12}px;fill:var(--ink2);font-variant-numeric:tabular-nums}.at{font-size:13px;fill:var(--ink2);font-weight:500}.hit:hover{stroke:var(--ink);stroke-width:1.5}</style>`+s;
+  svg.innerHTML=`<style>.tk{font-size:${narrow?11:12}px;fill:var(--ink2);font-variant-numeric:tabular-nums}.at{font-size:13px;fill:var(--ink2);font-weight:500}.hit:hover,.hit.ls-hover{stroke:var(--ink);stroke-width:1.5}</style>`+s;
   LAST={type:'map',mc,E,mode,val};
   const lg=$('#legend');
   if(mode==='z')lg.innerHTML=`<span>Fewer conversions than the model expects</span><i class="grad" style="background:linear-gradient(90deg,${divStops().join(',')})"></i><span>More than expected</span><span class="muted small">color = (observed − expected) / sd, from −3 to +3</span>`;

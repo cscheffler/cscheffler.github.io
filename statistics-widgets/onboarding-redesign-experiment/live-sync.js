@@ -7,6 +7,7 @@
  *     /artifacts/<artifactId>/scroll   JSON string of the presenter's scroll positions
  *     /artifacts/<artifactId>/pointer  JSON string of where the presenter's pointer is (or "null")
  *     /artifacts/<artifactId>/reset    server timestamp of the presenter's last Reset
+ *     /artifacts/<artifactId>/mode     "gather", "free" or "scatter"
  *     /artifacts/<artifactId>/updated  server timestamp of the last change
  * Anyone can read. Only the Google account whose UID is in the database rules can write.
  *
@@ -43,6 +44,15 @@
  * gets a Reset button. After a confirmation it applies that state, scrolls everything to the top,
  * and brings every viewer back to following, including viewers exploring on their own.
  *
+ * Modes (the presenter's Gather · Free · Scatter switch):
+ *   gather   every viewer follows; their own input is blocked (a transparent shield takes clicks,
+ *            wheel, touch and keys), so they watch only. Pinch-zoom still works on phones.
+ *   free     viewers choose: follow, or explore and come back with "Follow presenter".
+ *   scatter  every viewer is set to the presenter's current state and scroll position, then
+ *            explores on their own from there; no Follow button.
+ * Modes only apply while the presenter is connected; if they drop out, viewers act as in free.
+ * Reset sets the mode back to free.
+ *
  * getState is polled every 200 ms and compared as a JSON string, so the page needs no hooks:
  * any change to the state it returns is broadcast.
  */
@@ -65,7 +75,12 @@
   .ls-uid{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;opacity:.85;overflow-wrap:anywhere}
   .ls-ghost{position:fixed;left:0;top:0;z-index:9998;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;
     background:rgba(229,72,77,.35);border:2px solid #e5484d;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
-  .ls-ghost[hidden]{display:none}`;
+  .ls-ghost[hidden]{display:none}
+  .ls-seg{display:inline-flex;border-radius:18px;overflow:hidden;background:rgba(127,127,127,.28)}
+  .ls-bar .ls-seg button{border-radius:0;background:transparent;color:inherit;font-weight:500}
+  .ls-bar .ls-seg button[aria-pressed=true]{background:var(--card,#fff);color:var(--ink,#1a1817);font-weight:600}
+  .ls-shield{position:fixed;inset:0;z-index:9997;background:transparent;cursor:default;touch-action:pinch-zoom}
+  .ls-shield[hidden]{display:none}`;
 
   function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -181,8 +196,9 @@
       const r = el.getBoundingClientRect();
       x = r.left + m.fx * r.width; y = r.top + m.fy * r.height;
       ghost.style.transform = "translate(" + x + "px," + y + "px)"; ghost.hidden = false;
-      let t = (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) ? document.elementFromPoint(x, y) : null;
-      if (!t || t.closest(".ls-bar")) t = el;
+      let t = (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight)
+        ? document.elementsFromPoint(x, y).find(e => !e.closest(".ls-bar,.ls-shield,.ls-ghost")) : null;
+      if (!t) t = el;
       moveTo(t);
       fire(t, "pointermove", x, y); fire(t, "mousemove", x, y);
     };
@@ -240,7 +256,19 @@
         await fb.signOut(auth);
       };
       const copyUid = () => { navigator.clipboard?.writeText(user.uid).catch(() => {}); };
-      let confirming = false, confirmTimer = null;
+      let confirming = false, confirmTimer = null, mode = "free";
+      const setMode = async m => {
+        mode = m; render();
+        clearTimeout(timer); await push();  // viewers get the latest state before the mode changes
+        fb.set(fb.ref(db, base + "/mode"), m).catch(e => console.error("LiveSync: mode write refused", e));
+      };
+      const modeSwitch = () => {
+        const g = h("span", "ls-seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", "Viewer mode");
+        for (const [m, label, tip] of [["gather", "Gather", "Everyone follows you and can't explore"], ["free", "Free", "Viewers choose to follow or explore"], ["scatter", "Scatter", "Everyone explores on their own"]]) {
+          const b = h("button", "", label); b.type = "button"; b.title = tip; b.setAttribute("aria-pressed", mode === m); b.onclick = () => setMode(m); g.append(b);
+        }
+        return g;
+      };
       const askReset = () => { confirming = true; clearTimeout(confirmTimer); confirmTimer = setTimeout(cancelReset, 10000); render(); };
       const cancelReset = () => { confirming = false; clearTimeout(confirmTimer); render(); };
       const doReset = async () => {
@@ -249,6 +277,7 @@
         window.scrollTo(0, 0);
         for (const el of panels.values()) if (el.isConnected) el.scrollTop = 0;
         await push();
+        setMode("free");
         try { await fb.set(fb.ref(db, base + "/reset"), fb.serverTimestamp()); } catch (e) { console.error("LiveSync: reset write refused", e); }
         setTimeout(() => { window.scrollTo(0, 0); for (const el of panels.values()) if (el.isConnected) el.scrollTop = 0; scrolled(); }, 300);
       };
@@ -290,8 +319,8 @@
           [{ html: h("span", "ls-uid", user.uid) }, { label: "Copy UID", onClick: copyUid }, { label: "Sign out", onClick: signOut }]);
         if (confirming) return show("bad", "Reset the page to its starting state for everyone?",
           [{ label: "Yes, reset", onClick: doReset }, { label: "Cancel", onClick: cancelReset }]);
-        show(connected ? "on" : "", (connected ? "Live: viewers follow you" : "Reconnecting…") + " · " + (user.email || "signed in"),
-          (o.initialState ? [{ label: "Reset", onClick: askReset }] : []).concat([{ label: "Sign out", onClick: signOut }]));
+        show(connected ? "on" : "", (connected ? "Live" : "Reconnecting…") + " · " + (user.email || "signed in"),
+          [{ html: modeSwitch() }].concat(o.initialState ? [{ label: "Reset", onClick: askReset }] : [], [{ label: "Sign out", onClick: signOut }]));
       };
 
       fb.onAuthStateChanged(auth, async u => {
@@ -303,6 +332,7 @@
           await fb.onDisconnect(liveRef).set(false);
           if (syncPointer) await fb.onDisconnect(fb.ref(db, base + "/pointer")).set("null");
           allowed = true; push(); scrolled();
+          fb.onValue(fb.ref(db, base + "/mode"), s => { const v = s.val(); mode = v === "gather" || v === "scatter" ? v : "free"; if (!confirming) render(); });
         } catch (e) { allowed = false; console.error("LiveSync: write refused", e); }
         render();
       });
@@ -313,14 +343,25 @@
       }, POLL_MS);
       render();
     } else {
-      let follow = true, applied = null, remote = null, live = false, remoteScroll = null, remotePtr = null;
+      let follow = true, applied = null, remote = null, live = false, remoteScroll = null, remotePtr = null, mode = "free";
+      const eff = () => live ? mode : "free";
+      const shield = h("div", "ls-shield"); shield.hidden = true; document.body.appendChild(shield);
+      const gathered = () => eff() === "gather";
+      // While gathered, the viewer's own input never reaches the page.
+      const block = e => {
+        if (!gathered() || (e.target && e.target.closest && e.target.closest(".ls-bar"))) return;
+        if (e.type === "keydown" && (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key))) return;  // browser shortcuts
+        if (e.type === "touchmove" && e.touches && e.touches.length > 1) return;  // pinch-zoom
+        e.preventDefault(); e.stopPropagation();
+      };
+      for (const t of ["wheel", "touchmove", "keydown"]) addEventListener(t, block, { capture: true, passive: false });
       const replay = syncPointer ? makePointerReplay() : () => {};
       const reapply = () => { if (!follow) return; if (syncScroll && remoteScroll) applyScroll(remoteScroll); replay(remotePtr); };
       const scrollSoon = () => {  // after the page has re-rendered, and once more after slower work
         requestAnimationFrame(() => requestAnimationFrame(reapply));
         setTimeout(reapply, 400);
       };
-      const detach = () => { follow = false; replay(null); render(); };
+      const detach = () => { if (gathered()) return; follow = false; replay(null); render(); };
       const apply = () => {
         if (!remote) return;
         try { o.applyState(JSON.parse(remote)); } catch (e) { console.error("LiveSync: could not apply state", e); }
@@ -330,7 +371,7 @@
       let resetSeen;  // the first value is whatever was there when this viewer arrived
       fb.onValue(fb.ref(db, base + "/reset"), s => {
         const v = s.val();
-        if (resetSeen !== undefined && v !== resetSeen) rejoin();
+        if (resetSeen !== undefined && v !== resetSeen && eff() !== "scatter") rejoin();
         resetSeen = v;
       });
       if (syncScroll) {
@@ -352,13 +393,28 @@
         addEventListener("keydown", ownScroll);
       }
 
+      let lastEff = null;
+      const enforce = () => {  // apply the mode when it changes
+        const m = eff(); if (m === lastEff) return; lastEff = m;
+        shield.hidden = m !== "gather";
+        if (m === "gather") { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (!follow) rejoin(); }
+        if (m === "scatter") {  // everyone starts from the presenter's latest state, then is released
+          if (remote) { try { o.applyState(JSON.parse(remote)); } catch (e) { console.error("LiveSync: could not apply state", e); } }
+          if (syncScroll && remoteScroll) { const sc = remoteScroll; requestAnimationFrame(() => requestAnimationFrame(() => applyScroll(sc))); setTimeout(() => applyScroll(sc), 400); }
+          follow = false; replay(null);
+        }
+      };
       render = () => {
+        enforce();
         if (!connected) return show("", "Connecting…");
+        if (eff() === "gather") return show("on", "Gathered: watching the presenter");
+        if (eff() === "scatter") return show("bad", "Exploring on your own: the presenter has scattered the class");
         if (!follow) return show("bad", "Exploring on your own", [{ label: "Follow presenter", onClick: rejoin }]);
         if (live) return show("on", "Live: following the presenter");
         show("", remote ? "Presenter offline: showing their last view" : "Presenter offline");
       };
 
+      fb.onValue(fb.ref(db, base + "/mode"), s => { const v = s.val(); mode = v === "gather" || v === "scatter" ? v : "free"; render(); });
       fb.onValue(fb.ref(db, base + "/live"), s => { live = s.val() === true; if (!live) { remotePtr = null; replay(null); } render(); });
       if (syncPointer) fb.onValue(fb.ref(db, base + "/pointer"), s => {
         try { remotePtr = typeof s.val() === "string" ? JSON.parse(s.val()) : null; } catch (e) { remotePtr = null; }
@@ -370,7 +426,7 @@
         render();
       });
       setInterval(() => {
-        if (follow && applied !== null && ser() !== applied) detach();
+        if (follow && applied !== null && ser() !== applied) { if (gathered()) apply(); else detach(); }
       }, POLL_MS);
       render();
     }

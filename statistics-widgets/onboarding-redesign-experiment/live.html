@@ -17049,6 +17049,7 @@ const S={tab:'explore',x:'country',xLog:false,by:'treatment',byLog:false,y:'prob
   m:{icept:{sd:1.5,vary:false,tau:0.5},inter:[],terms:{
     treatment:{on:true,tf:'none',sd:1,vary:false,tau:0.3},mobile:{on:false,tf:'none',sd:1,vary:false,tau:0.3},
     days:{on:false,tf:'none',sd:1,vary:false,tau:0.3},sessions:{on:false,tf:'none',sd:1,vary:false,tau:0.3},gdp:{on:false,tf:'none',sd:1,vary:false,tau:0.3}}}};
+const DEFAULTS=JSON.stringify(S);
 
 /* ---------- data ---------- */
 function parse(txt){
@@ -17512,7 +17513,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw())
   fillSelects();buildTerms();eqn();syncCtl();ro.observe($('#fig'));
   let t0='explore';try{t0=localStorage.getItem('rollout-tab')||'explore'}catch(_){}
   if(t0==='model')$('#tabM').click();else draw();
-  if(window.LiveSync&&window.LIVE_CONFIG)LiveSync.init({...window.LIVE_CONFIG,getState,applyState});
+  const initialState={...JSON.parse(DEFAULTS),sel:'1'.repeat(D.names.length),tbl:false,code:false};
+  if(window.LiveSync&&window.LIVE_CONFIG)LiveSync.init({...window.LIVE_CONFIG,getState,applyState,initialState});
 })();
 }
 </script>

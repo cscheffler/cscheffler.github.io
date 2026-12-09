@@ -6,6 +6,7 @@
  *     /artifacts/<artifactId>/live     true while the presenter is connected
  *     /artifacts/<artifactId>/scroll   JSON string of the presenter's scroll positions
  *     /artifacts/<artifactId>/pointer  JSON string of where the presenter's pointer is (or "null")
+ *     /artifacts/<artifactId>/reset    server timestamp of the presenter's last Reset
  *     /artifacts/<artifactId>/updated  server timestamp of the last change
  * Anyone can read. Only the Google account whose UID is in the database rules can write.
  *
@@ -37,6 +38,10 @@
  * matched by id, else by tag, classes and data-* attributes under the nearest id (give hover
  * targets data-* attributes for a robust match), else by DOM position. Pass pointer: false
  * to turn this off.
+ *
+ * Reset: pass initialState (a state object as getState would return it) and the presenter's bar
+ * gets a Reset button. After a confirmation it applies that state, scrolls everything to the top,
+ * and brings every viewer back to following, including viewers exploring on their own.
  *
  * getState is polled every 200 ms and compared as a JSON string, so the page needs no hooks:
  * any change to the state it returns is broadcast.
@@ -235,6 +240,18 @@
         await fb.signOut(auth);
       };
       const copyUid = () => { navigator.clipboard?.writeText(user.uid).catch(() => {}); };
+      let confirming = false, confirmTimer = null;
+      const askReset = () => { confirming = true; clearTimeout(confirmTimer); confirmTimer = setTimeout(cancelReset, 10000); render(); };
+      const cancelReset = () => { confirming = false; clearTimeout(confirmTimer); render(); };
+      const doReset = async () => {
+        cancelReset();
+        try { o.applyState(JSON.parse(JSON.stringify(o.initialState))); } catch (e) { console.error("LiveSync: reset failed", e); return; }
+        window.scrollTo(0, 0);
+        for (const el of panels.values()) if (el.isConnected) el.scrollTop = 0;
+        await push();
+        try { await fb.set(fb.ref(db, base + "/reset"), fb.serverTimestamp()); } catch (e) { console.error("LiveSync: reset write refused", e); }
+        setTimeout(() => { window.scrollTo(0, 0); for (const el of panels.values()) if (el.isConnected) el.scrollTop = 0; scrolled(); }, 300);
+      };
       const panels = new Map();
       let sTimer = null, lastScroll = null;
       const sendScroll = () => {
@@ -271,8 +288,10 @@
         if (allowed === null) return show("", "Checking access…");
         if (allowed === false) return show("bad", "This account can't broadcast. Put this UID in the database rules:",
           [{ html: h("span", "ls-uid", user.uid) }, { label: "Copy UID", onClick: copyUid }, { label: "Sign out", onClick: signOut }]);
+        if (confirming) return show("bad", "Reset the page to its starting state for everyone?",
+          [{ label: "Yes, reset", onClick: doReset }, { label: "Cancel", onClick: cancelReset }]);
         show(connected ? "on" : "", (connected ? "Live: viewers follow you" : "Reconnecting…") + " · " + (user.email || "signed in"),
-          [{ label: "Sign out", onClick: signOut }]);
+          (o.initialState ? [{ label: "Reset", onClick: askReset }] : []).concat([{ label: "Sign out", onClick: signOut }]));
       };
 
       fb.onAuthStateChanged(auth, async u => {
@@ -308,6 +327,12 @@
         applied = ser(); scrollSoon();
       };
       const rejoin = () => { follow = true; apply(); scrollSoon(); render(); };
+      let resetSeen;  // the first value is whatever was there when this viewer arrived
+      fb.onValue(fb.ref(db, base + "/reset"), s => {
+        const v = s.val();
+        if (resetSeen !== undefined && v !== resetSeen) rejoin();
+        resetSeen = v;
+      });
       if (syncScroll) {
         fb.onValue(fb.ref(db, base + "/scroll"), s => {
           try { remoteScroll = typeof s.val() === "string" ? JSON.parse(s.val()) : null; } catch (e) { remoteScroll = null; }

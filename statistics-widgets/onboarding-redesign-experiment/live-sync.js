@@ -60,6 +60,7 @@
   "use strict";
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const POLL_MS = 200, PUSH_DELAY_MS = 120;
+  const OFFLINE_GRACE_MS = 20000;  // viewers wait this long before treating the presenter as gone
 
   const STYLE = `
   .ls-bar{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -233,9 +234,17 @@
     const db = fb.getDatabase(app);
     const base = "artifacts/" + id;
     const ser = () => { try { return JSON.stringify(o.getState()); } catch (e) { return null; } };
-    let connected = false;
+    let connected = false, onReconnect = () => {};
     let render = () => {};
-    fb.onValue(fb.ref(db, ".info/connected"), s => { connected = s.val() === true; render(); });
+    fb.onValue(fb.ref(db, ".info/connected"), s => {
+      const was = connected; connected = s.val() === true;
+      if (connected && !was) onReconnect();
+      render();
+    });
+    // A hidden tab can be throttled until its connection lapses; nudge a reconnect when it comes back.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !connected && fb.goOffline && fb.goOnline) { fb.goOffline(db); fb.goOnline(db); }
+    });
 
     if (presenter) {
       const auth = fb.getAuth(app);
@@ -251,10 +260,35 @@
         try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); }
         catch (e) { console.error("LiveSync: sign-in failed", e); show("bad", "Sign-in failed. Try again.", [{ label: "Sign in with Google", onClick: signIn }]); }
       };
+      let signingOut = false;
       const signOut = async () => {
-        try { await fb.set(fb.ref(db, base + "/live"), false); await fb.set(fb.ref(db, base + "/pointer"), "null"); } catch (e) { /* not allowed anyway */ }
-        await fb.signOut(auth);
+        signingOut = true;
+        try {
+          await fb.onDisconnect(fb.ref(db, base + "/live")).cancel();
+          await fb.set(fb.ref(db, base + "/mode"), "free");  // a deliberate exit releases everyone straight away
+          await fb.set(fb.ref(db, base + "/live"), false); await fb.set(fb.ref(db, base + "/pointer"), "null");
+        } catch (e) { /* not allowed anyway */ }
+        await fb.signOut(auth); signingOut = false;
       };
+      // Presence. The server runs onDisconnect whenever it loses this connection, even briefly, and each
+      // registration is used up when it runs. So on every (re)connection: register again, then say we're live.
+      let arming = null;
+      const goLive = () => {
+        if (!user || !allowed || !connected || signingOut) return arming;
+        if (arming) return arming;
+        arming = (async () => {
+          try {
+            const liveRef = fb.ref(db, base + "/live");
+            await fb.onDisconnect(liveRef).set(false);
+            if (syncPointer) await fb.onDisconnect(fb.ref(db, base + "/pointer")).set("null");
+            await fb.set(liveRef, true);
+            last = null; lastScroll = null; push(); scrolled();
+          } catch (e) { console.error("LiveSync: could not go live", e); }
+          finally { arming = null; }
+        })();
+        return arming;
+      };
+      onReconnect = () => { goLive(); };
       const copyUid = () => { navigator.clipboard?.writeText(user.uid).catch(() => {}); };
       let confirming = false, confirmTimer = null, mode = "free";
       const setMode = async m => {
@@ -323,18 +357,24 @@
           [{ html: modeSwitch() }].concat(o.initialState ? [{ label: "Reset", onClick: askReset }] : [], [{ label: "Sign out", onClick: signOut }]));
       };
 
+      let watching = false;
       fb.onAuthStateChanged(auth, async u => {
         user = u; allowed = null; last = null; lastScroll = null; lastPtr = null; render();
         if (!u) return;
         try {
-          const liveRef = fb.ref(db, base + "/live");
-          await fb.set(liveRef, true);
-          await fb.onDisconnect(liveRef).set(false);
-          if (syncPointer) await fb.onDisconnect(fb.ref(db, base + "/pointer")).set("null");
-          allowed = true; push(); scrolled();
-          fb.onValue(fb.ref(db, base + "/mode"), s => { const v = s.val(); mode = v === "gather" || v === "scatter" ? v : "free"; if (!confirming) render(); });
+          await fb.set(fb.ref(db, base + "/live"), true);  // also tells us whether this account may write
+          allowed = true;
         } catch (e) { allowed = false; console.error("LiveSync: write refused", e); }
         render();
+        if (!allowed) return;
+        await goLive();
+        if (!watching) {
+          watching = true;
+          fb.onValue(fb.ref(db, base + "/mode"), s => { const v = s.val(); mode = v === "gather" || v === "scatter" ? v : "free"; if (!confirming) render(); });
+          // Self-heal: if anything else sets live to false while we're connected (a late disconnect from a
+          // reloaded or closed presenter tab, say), set it back.
+          fb.onValue(fb.ref(db, base + "/live"), s => { if (s.val() !== true) setTimeout(goLive, 500); });
+        }
       });
       setInterval(() => {
         if (!user || !allowed) return;
@@ -344,6 +384,7 @@
       render();
     } else {
       let follow = true, applied = null, remote = null, live = false, remoteScroll = null, remotePtr = null, mode = "free";
+      let liveSeen = false, wobbly = false, graceTimer = null;
       const eff = () => live ? mode : "free";
       const shield = h("div", "ls-shield"); shield.hidden = true; document.body.appendChild(shield);
       const gathered = () => eff() === "gather";
@@ -407,15 +448,25 @@
       render = () => {
         enforce();
         if (!connected) return show("", "Connecting…");
-        if (eff() === "gather") return show("on", "Gathered: watching the presenter");
+        if (eff() === "gather") return show(wobbly ? "" : "on", wobbly ? "Gathered: presenter reconnecting…" : "Gathered: watching the presenter");
         if (eff() === "scatter") return show("bad", "Exploring on your own: the presenter has scattered the class");
         if (!follow) return show("bad", "Exploring on your own", [{ label: "Follow presenter", onClick: rejoin }]);
+        if (live && wobbly) return show("", "Presenter reconnecting…");
         if (live) return show("on", "Live: following the presenter");
         show("", remote ? "Presenter offline: showing their last view" : "Presenter offline");
       };
 
       fb.onValue(fb.ref(db, base + "/mode"), s => { const v = s.val(); mode = v === "gather" || v === "scatter" ? v : "free"; render(); });
-      fb.onValue(fb.ref(db, base + "/live"), s => { live = s.val() === true; if (!live) { remotePtr = null; replay(null); } render(); });
+      fb.onValue(fb.ref(db, base + "/live"), s => {
+        const v = s.val() === true;
+        clearTimeout(graceTimer);
+        if (v) { live = true; wobbly = false; liveSeen = true; }
+        else if (live && liveSeen) {  // probably a blip: keep the mode for a while before letting go
+          wobbly = true;
+          graceTimer = setTimeout(() => { live = false; wobbly = false; remotePtr = null; replay(null); render(); }, OFFLINE_GRACE_MS);
+        } else { live = false; wobbly = false; }
+        render();
+      });
       if (syncPointer) fb.onValue(fb.ref(db, base + "/pointer"), s => {
         try { remotePtr = typeof s.val() === "string" ? JSON.parse(s.val()) : null; } catch (e) { remotePtr = null; }
         if (follow) replay(remotePtr);

@@ -4732,6 +4732,7 @@ function sfx(name) {
       case 'build': tone(a, 392, 0.09, { type: 'triangle', vol: 0.05 }); tone(a, 587, 0.12, { type: 'triangle', vol: 0.05, at: 0.07 }); break;
       case 'claim': [523, 659, 784].forEach((f, i) => tone(a, f, 0.22, { type: 'triangle', vol: 0.04, at: i * 0.07 })); break;
       case 'hit': noise(a, 0.18, { vol: 0.08, f0: 1400, f1: 120 }); tone(a, 90, 0.18, { vol: 0.05, to: 50 }); break;
+      case 'gate': tone(a, 180, 0.5, { vol: 0.04, to: 1400 }); noise(a, 0.55, { vol: 0.07, f0: 300, f1: 3200 }); tone(a, 1600, 0.35, { vol: 0.02, at: 0.42, to: 400 }); break;
       case 'boom': noise(a, 0.6, { vol: 0.12, f0: 900, f1: 60 }); tone(a, 70, 0.5, { vol: 0.08, to: 35 }); break;
       case 'event': [660, 880, 1320].forEach((f, i) => tone(a, f, 0.7, { vol: 0.03, at: i * 0.09 })); break;
       case 'nova': noise(a, 2.4, { vol: 0.16, f0: 600, f1: 40 }); tone(a, 55, 2.2, { vol: 0.1, to: 28 }); tone(a, 880, 1.2, { vol: 0.02, at: 0.1, to: 220 }); break;
@@ -9009,13 +9010,20 @@ function shieldMaterial() {
 /* the swirling mouth of a jump gate */
 function portalMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color() }, uTime: { value: 0 } },
+    uniforms: { uCol: { value: new THREE.Color() }, uTime: { value: 0 }, uOpen: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: GLSL_NOISE + `uniform vec3 uCol; uniform float uTime; varying vec2 vUv;
+    fragmentShader: GLSL_NOISE + `uniform vec3 uCol; uniform float uTime; uniform float uOpen; varying vec2 vUv;
       void main(){ float r = length(vUv), a = atan(vUv.y, vUv.x);
         float sw = snoise(vec3(cos(a * 3.0 + r * 9.0 - uTime * 2.2) * r * 2.0, sin(a * 3.0 + r * 9.0 - uTime * 2.2) * r * 2.0, uTime * 0.3));
         float k = smoothstep(1.0, 0.55, r) * (0.45 + 0.4 * sw) + smoothstep(0.35, 0.0, r) * 0.5;
-        gl_FragColor = vec4(mix(uCol, vec3(1.0), smoothstep(0.4, 0.0, r) * 0.6), k * 0.85); }`,
+        // open: a tunnel of rings rushing inward, spiral arms, and a hot throat
+        float tun = fract(log(r + 0.03) * 2.2 + uTime * 0.9);
+        float rings = smoothstep(0.0, 0.12, tun) * smoothstep(0.55, 0.12, tun) * smoothstep(1.0, 0.25, r);
+        float arms = pow(0.5 + 0.5 * sin(a * 4.0 + log(r + 0.03) * 7.0 + uTime * 3.0), 3.0) * smoothstep(0.98, 0.3, r);
+        float rim = smoothstep(0.78, 0.94, r) * smoothstep(1.0, 0.94, r);
+        k = mix(k, 0.18 + rings * 0.55 + arms * 0.45 + rim * 0.9 + smoothstep(0.2, 0.0, r) * 0.7, uOpen);
+        vec3 c = mix(uCol, vec3(1.0), smoothstep(0.4, 0.0, r) * 0.6 * (1.0 - uOpen * 0.35) + rim * 0.35 * uOpen);
+        gl_FragColor = vec4(c, k * 0.85); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
 }
@@ -9023,10 +9031,10 @@ function portalMaterial() {
 /* ---------- placing models ---------- */
 function rotY(x, z, a) { const c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; }
 /* put a model at (x, y, z) with yaw `a` (radians, nose +x) and scale k; light its glows; returns the mesh */
-function place(kind, fid, type, x, y, z, a, k, { glow = 1, engines = 0, roll = 0, pitch = 0, now = 0, seed = 0, spin = null } = {}) {
+function place(kind, fid, type, x, y, z, a, k, { glow = 1, engines = 0, roll = 0, pitch = 0, now = 0, seed = 0, spin = null, stretch = 1 } = {}) {
   const mdl = model3D(kind, fid, type), mkey = `${kind}:${fid || '-'}:${type}`;
   const mesh = take(mkey, () => { const ms = new THREE.Mesh(mdl.geo, hullMaterial(kind === 'ship' ? HULL_KIND[fid] || 'metal' : STRUCT_KIND[type] || (fid === 'terran' ? 'terranS' : HULL_KIND[fid]) || 'metal')); return ms; });
-  mesh.position.set(x, y, z); mesh.scale.setScalar(k);
+  mesh.position.set(x, y, z); if (stretch !== 1) mesh.scale.set(k * stretch, k / Math.sqrt(stretch), k / Math.sqrt(stretch)); else mesh.scale.setScalar(k);
   if (spin) mesh.rotation.set(spin[0], spin[1], spin[2]); else mesh.rotation.set(roll, a, pitch, 'YXZ');
   if (spin) return mesh;
   const P = PAL[fid] || PAL.terran;
@@ -9165,11 +9173,22 @@ function g3System(s, t, now, k) {
   // jump gate: a ring standing up, its mouth swirling
   if (s.gate) {
     const gx = sx + LAY.gate[0] * SCN, gz = sz + LAY.gate[1] * SCN, gk = 8.5 * SCN, col = FCOL(s.owner);
-    const m = place('struct', s.owner || 'terran', STRUCT3D['gate_' + s.owner] ? 'gate_' + s.owner : 'gate', gx, gk * 0.25, gz, 0, gk, { spin: [-0.42, 0, t * 0.15] });
-    const ptl = take('portal', () => { const q = new THREE.Mesh(new THREE.CircleGeometry(0.66, 40), portalMaterial()); return q; });
-    ptl.position.copy(m.position); ptl.rotation.set(-0.42, 0, 0); ptl.scale.setScalar(gk);
-    ptl.material.uniforms.uCol.value.set(col); ptl.material.uniforms.uTime.value = t;
-    G3.glow.add(gx, gk * 0.25, gz, gk * 1.8, col, 0.3 * dim, 0);
+    const hot = (G3.portalHot && G3.portalHot.get(s.id)) || 0, open = hot * hot * (3 - 2 * hot);
+    // spin and swirl build up smoothly, so the ring speeds up rather than jumping
+    const gs = (G3.gateSpin || (G3.gateSpin = new Map())), sp = gs.get(s.id) || { a: 0, w: 0, t };
+    const dt = clamp(t - sp.t, 0, 0.1); sp.a += dt * (0.15 + 2.6 * open); sp.w += dt * (1 + 3.5 * open); sp.t = t; gs.set(s.id, sp);
+    const gy = gk * (0.25 + 0.25 * open), gsz = gk * (1 + 0.65 * open);
+    const m = place('struct', s.owner || 'terran', STRUCT3D['gate_' + s.owner] ? 'gate_' + s.owner : 'gate', gx, gy, gz, 0, gsz, { spin: [-0.42, 0, sp.a] });
+    const ptl = take('portal', () => { const q = new THREE.Mesh(new THREE.CircleGeometry(0.66, 48), portalMaterial()); return q; });
+    ptl.position.copy(m.position); ptl.rotation.set(-0.42, 0, 0); ptl.scale.setScalar(gsz * (1 + 0.08 * open));
+    ptl.material.uniforms.uCol.value.set(col); ptl.material.uniforms.uTime.value = sp.w; ptl.material.uniforms.uOpen.value = open;
+    G3.glow.add(gx, gy, gz, gk * 1.8, col, 0.3 * dim, 0);
+    if (hot > 0.01) {
+      G3.glow.add(gx, gy, gz, gsz * (2.2 + 0.8 * open), col, 0.4 * open, 0);
+      G3.glow.add(gx, gy, gz, gsz * 2.3, col, 0.35 * open, 6, sp.a * 0.7);
+      G3.glow.add(gx, gy, gz, gsz * 0.35, '#ffffff', 0.35 * open, 1);
+      G3.glow.add(gx, gy, gz, gsz * (1.45 + 0.08 * Math.sin(t * 9)), col, 0.4 * open, 5);
+    }
   }
   // shipyard dock
   if (s.owner && (s.level >= 2 || s.cap === s.owner)) {
@@ -9456,7 +9475,10 @@ const VOY = { spool: 380, turn: 480, arrive: 600, down: 320, stagger: 85 };
 function voyagePlan(tw) {
   const st = UI.st, k = tw.pace || 1;
   let cruise = 0;
-  for (let i = 0; i + 1 < tw.path.length; i++) { const a = st.systems[tw.path[i]], b = st.systems[tw.path[i + 1]]; cruise += clamp(Math.hypot(b.x - a.x, b.y - a.y) * 3.1, 760, 1450); }
+  for (let i = 0; i + 1 < tw.path.length; i++) {
+    const a = st.systems[tw.path[i]], b = st.systems[tw.path[i + 1]];
+    cruise += hopKind(st, tw.path[i], tw.path[i + 1]) === 'lane' ? clamp(Math.hypot(b.x - a.x, b.y - a.y) * 3.1, 760, 1450) : JUMP.ms;
+  }
   const P = { spool: VOY.spool * k, turn: VOY.turn * k, cruise: cruise * k, arrive: VOY.arrive * k, down: VOY.down * k, stagger: VOY.stagger * k };
   P.m0 = P.spool + P.turn * 0.35; P.c0 = P.spool + P.turn; P.c1 = P.c0 + P.cruise; P.a1 = P.c1 + P.arrive;
   P.dur = P.a1 + P.down + P.stagger * 4;
@@ -9493,8 +9515,34 @@ function voyRoute(pts) {
 }
 const smooth01 = (a, b, x) => { const u = clamp((x - a) / Math.max(1e-6, b - a), 0, 1); return u * u * (3 - 2 * u); };
 
+/* Jumps. A hop that is not along a lane goes through a jump gate (the Compact's gates link to
+   each other) or a wormhole. The fleet closes up into line astern, dives at the portal's mouth,
+   each ship stretching and shrinking into it in a flash; a streak of light crosses the chart; the
+   far portal flares and the ships burst out one by one, then re-form and fly on. */
+const JUMP = { ms: 1150, transit: 280, reach: 46 };
+function hopKind(st, a, b) {
+  const A = st.systems[a];
+  if (A.lanes.includes(b)) return 'lane';
+  if ((A.worm || []).includes(b)) return 'worm';
+  return 'gate';
+}
+/* a portal: where its mouth is, which way it faces (ships go in and come out on that side), its colour */
+function portalAt(st, sid, kind, other, out) {
+  const s = st.systems[sid];
+  if (kind === 'gate') {
+    const gk = 8.5 * SCN;
+    return { sid, kind, x: s.x + LAY.gate[0] * SCN, y: gk * 0.5, z: s.y + LAY.gate[1] * SCN, f: [0, Math.sin(0.42), Math.cos(0.42)], col: FCOL(s.owner || 'terran'), r: gk * 0.66 * 1.65 };
+  }
+  // a wormhole's mouth opens a little way out from the star, along the arc drawn between the two
+  const o = st.systems[other], mx = (s.x + o.x) / 2 - (o.y - s.y) * 0.25 * (out ? 1 : -1), mz = (s.y + o.y) / 2 + (o.x - s.x) * 0.25 * (out ? 1 : -1);
+  const dx = mx - s.x, dz = mz - s.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, R = 30 * SCN;
+  return { sid, kind, x: s.x + ux * R, y: 12, z: s.y + uz * R, f: [-ux, 0, -uz], col: '#c9a4ff', r: 10 * SCN, arc: [mx, mz] };
+}
+
 function g3Tweens(t, now) {
   const st = UI.st;
+  if (!G3.portalHot) G3.portalHot = new Map();
+  const hotNext = new Map(), heat = (sid, v) => hotNext.set(sid, Math.max(hotNext.get(sid) || 0, v));
   for (const tw of UI.tweens) {
     const n = tw.path.length - 1; if (n < 1) continue;
     if (tw.quick) { g3QuickTween(tw, now); continue; }
@@ -9509,88 +9557,219 @@ function g3Tweens(t, now) {
     const lead = tw.fly[0], [lx0, lz0] = parkXZ(startQ[0]);
     const leadPx = shipLen3(lead.type) * SCN * g3Scale(lx0, lz0), marker = leadPx < 21, boost = marker ? 24 / Math.max(1, leadPx) : 1;
     const fly = marker ? [lead] : tw.fly;
-    // the route: from the leader's place out past the stars on the way to its new place, bowed a little
-    if (!tw.route || tw.route.boost !== boost) {
-      const S0 = st.systems[tw.path[0]], SD = st.systems[dest], pts = [parkXZ({ ...startQ[0], boost })], endP = parkXZ({ ...endQ[0], boost });
+    // the route: stretches of flight from star to star (bowed a little, passing beside the stars on
+    // the way), joined by jumps where a hop goes through a gate or a wormhole
+    if (!tw.legs || tw.legs.boost !== boost) {
+      const S0 = st.systems[tw.path[0]], SD = st.systems[dest], endP = parkXZ({ ...endQ[0], boost });
       // parked on the far side of a star from the way out (or in)? go round it rather than over it
-      const round = (Sx, P0, Sn, out) => {
-        const dx = Sn.x - Sx.x, dz = Sn.y - Sx.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, vx = P0[0] - Sx.x, vz = P0[1] - Sx.y;
-        if (vx * ux + vz * uz > -10) return null;   // (out marks the way out; the test is the same both ways)
+      const round = (Sx, P0, to) => {
+        const dx = to[0] - Sx.x, dz = to[1] - Sx.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, vx = P0[0] - Sx.x, vz = P0[1] - Sx.y;
+        if (vx * ux + vz * uz > -10) return null;
         const sd = Math.sign(ux * vz - uz * vx) || 1, r = Math.max(56, Math.hypot(vx, vz) * 0.9);
-        void out; return [Sx.x - uz * sd * r + ux * 20, Sx.y + ux * sd * r + uz * 20];
+        return [Sx.x - uz * sd * r + ux * 20, Sx.y + ux * sd * r + uz * 20];
       };
-      const w0 = round(S0, pts[0], st.systems[tw.path[1]], true); if (w0) pts.push(w0);
+      const legs = [], jumps = [];
+      let pts = [parkXZ({ ...startQ[0], boost })], legIn = null;
       for (let i = 0; i < n; i++) {
-        const a = st.systems[tw.path[i]], b = st.systems[tw.path[i + 1]], dx = b.x - a.x, dz = b.y - a.y, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d;
-        const bow = d * 0.09 * tw.side * (i % 2 ? -1 : 1);
-        pts.push([a.x + dx * 0.5 + px * bow, a.y + dz * 0.5 + pz * bow]);
-        if (i + 1 < n) { const c = st.systems[tw.path[i + 2]], ox = (c.x - a.x), oz = (c.y - a.y), od = Math.hypot(ox, oz) || 1; pts.push([b.x - oz / od * 52 * tw.side, b.y + ox / od * 52 * tw.side]); }
+        const ia = tw.path[i], ib = tw.path[i + 1], a = st.systems[ia], b = st.systems[ib], kind = hopKind(st, ia, ib);
+        if (kind !== 'lane') {
+          const pa = portalAt(st, ia, kind, ib, true), pb = portalAt(st, ib, kind, ia, false), D = JUMP.reach * SCN;
+          const app = [pa.x + pa.f[0] * D * 1.6, pa.z + pa.f[2] * D * 1.6];
+          if (i === 0) { const w0 = round(S0, pts[0], app); if (w0) pts.push(w0); }
+          pts.push(app, [pa.x + pa.f[0] * D * 0.5, pa.z + pa.f[2] * D * 0.5], [pa.x, pa.z]);
+          legs.push({ pts, inP: legIn, outP: pa }); jumps.push({ a: pa, b: pb, kind });
+          pts = [[pb.x, pb.z], [pb.x + pb.f[0] * D * 0.5, pb.z + pb.f[2] * D * 0.5], [pb.x + pb.f[0] * D * 1.6, pb.z + pb.f[2] * D * 1.6]]; legIn = pb;
+          continue;
+        }
+        const dx = b.x - a.x, dz = b.y - a.y, d = Math.hypot(dx, dz) || 1, px = -dz / d, pz = dx / d;
+        const bow = d * 0.09 * tw.side * (i % 2 ? -1 : 1), mid = [a.x + dx * 0.5 + px * bow, a.y + dz * 0.5 + pz * bow];
+        if (i === 0) { const w0 = round(S0, pts[0], [b.x, b.y]); if (w0) pts.push(w0); }
+        pts.push(mid);
+        if (i + 1 < n && hopKind(st, ib, tw.path[i + 2]) === 'lane') { const c = st.systems[tw.path[i + 2]], ox = (c.x - a.x), oz = (c.y - a.y), od = Math.hypot(ox, oz) || 1; pts.push([b.x - oz / od * 52 * tw.side, b.y + ox / od * 52 * tw.side]); }
       }
-      const w1 = round(SD, endP, st.systems[tw.path[n - 1]], false); if (w1) pts.push(w1);
+      const last = pts[pts.length - 1], w1 = round(SD, endP, last); if (w1) pts.push(w1);
       pts.push(endP);
-      tw.route = voyRoute(pts); tw.route.boost = boost;
+      legs.push({ pts, inP: legIn, outP: null });
+      // lay the stretches end to end, with a short gap for each jump, sized so a jump's dark part takes about JUMP.transit ms
+      let g = 0, sumL = 0;
+      for (const L of legs) { L.R = voyRoute(L.pts); sumL += L.R.L; }
+      const v = sumL / Math.max(300, P.cruise - jumps.length * JUMP.transit), GAP = v * JUMP.transit;
+      legs.forEach((L, i) => { L.g0 = g; g += L.R.L; L.g1 = g; if (i < jumps.length) { jumps[i].g0 = g; g += GAP; jumps[i].g1 = g; } });
+      tw.legs = legs; tw.jumps = jumps; tw.legs.boost = boost; tw.G = g; tw.fx = tw.fx || [];
     }
-    const R = tw.route, sLead = voyS((e - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0)) * R.L;
+    const legs = tw.legs, jumps = tw.jumps, G = tw.G;
+    // where along the whole route a ship is: on a stretch, or inside a jump
+    const where = g => {
+      for (let i = 0; i < legs.length; i++) {
+        const L = legs[i];
+        if (g <= L.g1 || i === legs.length - 1) {
+          if (i > 0 && g < L.g0) return { jump: i - 1, u: clamp((g - jumps[i - 1].g0) / (jumps[i - 1].g1 - jumps[i - 1].g0), 0, 1) };
+          const sIn = g - L.g0, at = L.R.at(sIn);
+          return { leg: i, s: sIn, toEnd: L.outP ? L.R.L - sIn : Infinity, fromStart: L.inP ? sIn : Infinity, at };
+        }
+      }
+    };
+    const prog = v => voyS((v - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0));
+    const sLead = prog(e) * G;
     const u = clamp((e - P.c0) / P.cruise, 0, 1);    // through the cruise
     // formation weights: line astern leaving, a wedge in open space, an echelon closing in
     const wWedge = smooth01(0.12, 0.38, u) * (1 - smooth01(0.62, 0.82, u)), wEch = smooth01(0.62, 0.82, u);
     const wCol = 1 - wWedge - wEch;
-    const Ls = fly.map(sh => shipLen3(sh.type)), Lavg = Ls.reduce((a, b) => a + b, 0) / Ls.length, unit = SCN * boost;
-    let colAlong = 0;
+    const Ls = fly.map(sh => shipLen3(sh.type)), Lavg = Ls.reduce((a, b) => a + b, 0) / Ls.length, unit = SCN * boost, D = JUMP.reach * SCN;
+    let colAlong = 0, colAlongP = 0;
     const trail = [];
     if (tw.prev === undefined) tw.prev = [];
+    if (!tw.jst) tw.jst = [];
+    // portals warm up as the fleet nears them, and flare while ships pass
+    const lw = where(sLead);
+    for (const [ji, J] of jumps.entries()) {
+      const nearIn = lw.leg === ji ? 1 - smooth01(D * 0.4, D * 6, lw.toEnd) : lw.jump === ji || (lw.leg != null && lw.leg > ji) ? 1 : 0;
+      const outOn = lw.jump === ji ? smooth01(0.2, 1, lw.u) : lw.leg === ji + 1 ? 1 - smooth01(D * 2, D * 6, lw.fromStart) : 0;
+      const busyIn = (lw.leg != null && lw.leg > ji) ? 1 - smooth01(0, D * 6, sLead - J.g1 - (fly.length - 1) * Lavg * unit * 1.2) : nearIn;
+      if (J.kind === 'gate') { heat(J.a.sid, Math.max(nearIn * (lw.leg === ji ? 1 : 0), busyIn)); heat(J.b.sid, outOn); }
+      else {
+        // a wormhole tears open: a swirling mouth standing up to face the fleet, then closing again
+        for (const [p0, w0] of [[J.a, Math.max(nearIn * (lw.leg === ji ? 1 : 0), busyIn)], [J.b, outOn]]) if (w0 > 0.01) {
+          const w = w0 * w0 * (3 - 2 * w0), rr = p0.r * (0.25 + 1.1 * w);
+          const ptl = take('portal', () => new THREE.Mesh(new THREE.CircleGeometry(0.66, 48), portalMaterial()));
+          ptl.position.set(p0.x, p0.y, p0.z); ptl.rotation.set(-0.42, Math.atan2(p0.f[0], p0.f[2]), 0, 'YXZ'); ptl.scale.setScalar(rr * 1.5);
+          ptl.material.uniforms.uCol.value.set(p0.col); ptl.material.uniforms.uTime.value = t * 3.2; ptl.material.uniforms.uOpen.value = w;
+          G3.glow.add(p0.x, p0.y, p0.z, rr * 2.6, p0.col, 0.45 * w, 6, t * 0.6);
+          G3.glow.add(p0.x, p0.y, p0.z, rr * 0.5, '#ffffff', 0.4 * w, 1);
+          G3.glow.add(p0.x, p0.y, p0.z, rr * (1.15 + 0.06 * Math.sin(t * 8)), p0.col, 0.55 * w, 5);
+        }
+      }
+    }
     fly.forEach((sh, j) => {
-      const L = Ls[j], kk = L * SCN / 2 * boost, ej = e - j * P.stagger;
+      const L = Ls[j], ej = e - j * P.stagger;
+      let kk = L * SCN / 2 * boost;
       // slot in the travelling formation (behind the leader, and to one side)
-      if (j > 0) colAlong += (Ls[j - 1] / 2 + L / 2 + 2.2) * unit;
+      if (j > 0) { colAlong += (Ls[j - 1] / 2 + L / 2 + 2.2) * unit; colAlongP += (Ls[j - 1] / 2 + L / 2 + 7) * unit; }
       const r = Math.ceil(j / 2), sd = j % 2 ? -1 : 1;
       const wedgeA = r * (Lavg * 0.62 + 2) * unit, wedgeL = sd * r * (Lavg * 0.55 + 2.6) * unit;
       const echA = j * (Lavg * 0.42 + 1.4) * unit, echL = -tw.side * j * (Lavg * 0.5 + 2.4) * unit;
-      const along = wCol * colAlong + wWedge * wedgeA + wEch * echA, lat = (wWedge * wedgeL + wEch * echL) + Math.sin(t * 1.3 + j * 2.1) * 0.6 * unit * (j ? 1 : 0.4);
-      const [cx, cz, h] = R.at(sLead - along), [fx, fz] = [cx - Math.sin(h) * lat, cz + Math.cos(h) * lat];
+      // near a portal everyone falls into line astern, to go through one at a time
+      const probe = where(sLead - colAlongP), nearP = probe.leg != null ? 1 - smooth01(D * 1.2, D * 4.5, Math.min(probe.toEnd, probe.fromStart)) : 1;
+      const wc = wCol + (1 - wCol) * nearP;
+      let along = wc * (colAlong + (colAlongP - colAlong) * nearP) + (1 - nearP) * (wWedge * wedgeA + wEch * echA);
+      // after a jump the last stretch is short: the followers close up as the leader lands
+      if (jumps.length) along *= 1 - 0.8 * smooth01(P.c1 - P.cruise * 0.1, P.a1, e);
+      const lat = ((wWedge * wedgeL + wEch * echL) + Math.sin(t * 1.3 + j * 2.1) * 0.6 * unit * (j ? 1 : 0.4)) * (1 - nearP);
+      const W = where(sLead - along);
+      // a jump: note the moment a ship goes in or comes out, for the flashes
+      const state = W.jump != null ? 'j' + W.jump : 'l' + W.leg, was = tw.jst[j];
+      if (was !== state && was != null) {
+        if (W.jump != null) { const J = jumps[W.jump]; tw.fx.push({ kind: 'in', p: J.a, t0: e, k: kk }); if (j === 0) { sfx('gate'); tw.fx.push({ kind: 'link', J, t0: e, k: kk }); } }
+        else if (was[0] === 'j') { const J = jumps[+was.slice(1)]; tw.fx.push({ kind: 'out', p: J.b, t0: e, k: kk }); }
+      }
+      tw.jst[j] = state;
+      if (W.jump != null) {
+        // inside: only a streak of light crossing to the far portal
+        const J = jumps[W.jump], q = W.u, a = J.a, b = J.b;
+        let x, z, y = a.y + (b.y - a.y) * q;
+        if (J.kind === 'worm') { const m = a.arc, k1 = (1 - q) * (1 - q), k2 = 2 * q * (1 - q), k3 = q * q; x = k1 * a.x + k2 * m[0] + k3 * b.x; z = k1 * a.z + k2 * m[1] + k3 * b.z; }
+        else { x = a.x + (b.x - a.x) * q; z = a.z + (b.z - a.z) * q; }
+        // a bolt of light: a round hot head and a long tail, swelling mid-flight
+        const sw = Math.sin(q * Math.PI);
+        let dx = b.x - a.x, dz = b.z - a.z;
+        if (J.kind === 'worm') { const m = a.arc; dx = 2 * (1 - q) * (m[0] - a.x) + 2 * q * (b.x - m[0]); dz = 2 * (1 - q) * (m[1] - a.z) + 2 * q * (b.z - m[1]); }
+        const dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl, tk = 5.5 * (1 + 0.4 * sw), tl = 9 + 4 * sw;
+        y += 4;
+        G3.glow.add(x - ux * tk * tl * 0.8, y, z - uz * tk * tl * 0.8, tk, J.a.col, 0.9, 3, 0, [ux, 0, uz], tl);
+        G3.glow.add(x, y, z, 15 + 6 * sw, J.a.col, 0.75, 0);
+        G3.glow.add(x, y, z, 7 + 4 * sw, '#ffffff', 0.9, 1);
+        G3.glow.add(x, y, z, 34 + 14 * sw, J.a.col, 0.22, 0);
+        if (j === 0) { trail.push([x, z]); tw.leadXY = [x, z, y, kk]; }
+        return;
+      }
+      const [cx, cz, h] = W.at, [fx, fz] = [cx - Math.sin(h) * lat, cz + Math.cos(h) * lat];
       // blend from the old parking place, and into the new one
       const [sx, sz] = parkXZ({ ...startQ[j], boost }), [dx, dz] = parkXZ({ ...endQ[j], boost: endQ[j].boost != null && !marker ? endQ[j].boost : boost });
-      const wDep = smooth01(P.spool + P.turn * 0.25 + j * P.stagger, P.c0 + P.cruise * 0.18 + j * P.stagger, e);
-      const wArr = smooth01(P.c1 - P.cruise * 0.08 + j * P.stagger * 0.8, P.a1 + j * P.stagger * 0.8, e);
+      const wDep = W.leg === 0 ? smooth01(P.spool + P.turn * 0.25 + j * P.stagger, P.c0 + P.cruise * 0.18 + j * P.stagger, e) : 1;
+      const wArr = W.leg === legs.length - 1 ? smooth01(P.c1 - P.cruise * 0.08 + j * P.stagger * 0.8, P.a1 + j * P.stagger * 0.8, e) : 0;
       let x = sx + (fx - sx) * wDep, z = sz + (fz - sz) * wDep; x += (dx - x) * wArr; z += (dz - z) * wArr;
       // heading: turn to the course first, fly it, then turn to face the chart
       const yFly = -h;
-      const wTurn = smooth01(P.spool * 0.7 + j * P.stagger, P.spool + P.turn * 0.85 + j * P.stagger, e);
-      const wFace = smooth01(P.a1 - P.arrive * 0.35 + j * P.stagger, P.a1 + P.down * 0.7 + j * P.stagger, e);
+      const wTurn = W.leg === 0 ? smooth01(P.spool * 0.7 + j * P.stagger, P.spool + P.turn * 0.85 + j * P.stagger, e) : 1;
+      const wFace = W.leg === legs.length - 1 ? smooth01(P.a1 - P.arrive * 0.35 + j * P.stagger, P.a1 + P.down * 0.7 + j * P.stagger, e) : 0;
       let yaw = angLerp(startQ[j].yaw, yFly, wTurn); yaw = angLerp(yaw, endQ[j].yaw, wFace);
       // bank into turns
       const pv = tw.prev[j], dyaw = pv ? (((yaw - pv.yaw) % TAU + TAU * 1.5) % TAU - Math.PI) / Math.max(0.008, (now - pv.now) / 1000) : 0;
       const roll = pv ? pv.roll + (clamp(-dyaw * 0.22, -0.55, 0.55) - pv.roll) * 0.15 : 0;
-      tw.prev[j] = { yaw, roll, now };
-      // climb to cruising height and back
+      // climb to cruising height and back; near a portal, line up with its mouth
       const ph = sh.id * 1.37, bob = Math.sin(t * 1.1 + ph) * 1.2;
-      const y = 7 + bob * (1 - wDep * (1 - wArr)) + 9 * smooth01(P.spool * 0.6, P.c0 + P.cruise * 0.2, ej) * (1 - smooth01(P.c1 - P.cruise * 0.1, P.a1, ej));
-      // engines: ignite, burn hard while speeding up, ease off to slow down, then idle
-      const sp = (voyS((e + 30 - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0)) - voyS((e - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0))) * R.L / 30 * 1000;   // world units / s
+      let y = 7 + bob * (1 - wDep * (1 - wArr)) + 9 * (W.leg === 0 ? smooth01(P.spool * 0.6, P.c0 + P.cruise * 0.2, ej) : 1) * (W.leg === legs.length - 1 ? 1 - smooth01(P.c1 - P.cruise * 0.1, P.a1, ej) : 1);
+      let pitch = 0, stretch = 1, flare = 0, pcol = null;
+      for (const [dP, p0, dir] of [[W.toEnd, legs[W.leg].outP, -1], [W.fromStart, legs[W.leg].inP, 1]]) {
+        if (!p0 || dP > D * 3) continue;
+        const wY = 1 - smooth01(D * 0.6, D * 3, dP), yGate = p0.y + p0.f[1] * Math.min(dP, D * 1.6);
+        pitch = dir * Math.atan(p0.f[1] * 0.9) * wY;   // nose down going in, nose up coming out
+        y += (yGate - y) * wY;
+        const sq = 1 - smooth01(0, D * 0.75, dP);            // squeezed into (or out of) the mouth
+        stretch = 1 + 2.4 * sq * sq; kk *= 1 - 0.55 * sq; if (sq > flare) { flare = sq; pcol = p0.col; }
+      }
+      tw.prev[j] = { yaw, roll, now };
+      // engines: ignite, burn hard while speeding up and into a jump, ease off to slow down, then idle
+      const sp = (prog(e + 30) - prog(e)) * G / 30 * 1000;   // world units / s
       const acc = tw.prevSp != null ? (sp - tw.prevSp) : 0;
-      const ign = smooth01(j * P.stagger, P.spool * 0.6 + j * P.stagger, e), flare = Math.exp(-Math.pow((e - P.spool * 0.55 - j * P.stagger) / 90, 2));
+      const ign = smooth01(j * P.stagger, P.spool * 0.6 + j * P.stagger, e), fl = Math.exp(-Math.pow((e - P.spool * 0.55 - j * P.stagger) / 90, 2));
       const settle = smooth01(P.a1 - P.arrive * 0.2, P.a1 + P.down, e);
       const idle = (sh.fid === UI.viewer && canAct() && sh.moves > 0) ? 2 : 1;
-      let eng = 1 + ign * (1.1 + flare * 0.9) + clamp(acc * 0.02, -0.5, 0.6) * (1 - settle);
+      let eng = 1 + ign * (1.1 + fl * 0.9) + clamp(acc * 0.02, -0.5, 0.6) * (1 - settle) + flare * 1.2;
       eng = eng + (idle - eng) * settle;
-      place('ship', sh.fid, sh.type, x, y, z, yaw, kk, { engines: eng, roll, now, seed: ph });
+      place('ship', sh.fid, sh.type, x, y, z, yaw, kk, { engines: eng, roll: roll * (1 - flare), pitch, now, seed: ph, stretch });
+      if (flare > 0.05) { G3.glow.add(x, y, z, kk * (1.4 + flare), pcol || '#ffffff', 0.45 * flare, 0); G3.glow.add(x, y, z, kk * 0.5, '#ffffff', 0.35 * flare * flare, 1); }
       if (j === 0) { trail.push([x, z]); tw.leadXY = [x, z, y, kk]; }
       if (e >= P.a1 && G3.park) G3.park.set(sh.id, { ax: x, az: z, ox: 0, oy: 0, yaw, boost: 1, sys: dest, t: G3.parkT || t });
     });
-    tw.prevSp = (voyS((e + 30 - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0)) - voyS((e - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0))) * R.L / 30 * 1000;
-    // the course: flown part bright, the rest faint
-    const k0 = R.len.findIndex(v => v >= sLead), cut = k0 < 0 ? R.pts.length : k0, col = FCOL(tw.fid);
-    const fade = 1 - smooth01(P.a1, P.dur, e);
-    if (cut > 0) G3.lines.path(R.pts.slice(0, cut).concat([trail[0] || R.pts[cut - 1]]), col, 0.42 * fade, 2, [10, 22, 0.5]);
-    if (cut < R.pts.length - 1) G3.lines.path([trail[0] || R.pts[cut]].concat(R.pts.slice(cut)), col, 0.16 * fade * (1 - smooth01(P.c1, P.a1, e)), 1.6, [4, 14, 0.5]);
+    tw.prevSp = (prog(e + 30) - prog(e)) * G / 30 * 1000;
+    // flashes at the portals as each ship goes in or comes out
+    tw.fx = tw.fx.filter(f => {
+      if (f.kind === 'link') {
+        // the moment the leader goes in, the two portals lock together: a beam flickers across and fades
+        const a = (e - f.t0) / 900; if (a >= 1) return false;
+        const J = f.J, fd = (1 - a) * (1 - a), fl = 0.75 + 0.25 * Math.sin(e * 0.09);
+        if (J.kind === 'worm') { const m = J.a.arc, pts = []; for (let i = 0; i <= 24; i++) { const q = i / 24; pts.push([(1 - q) * (1 - q) * J.a.x + 2 * q * (1 - q) * m[0] + q * q * J.b.x, (1 - q) * (1 - q) * J.a.z + 2 * q * (1 - q) * m[1] + q * q * J.b.z]); } G3.lines.path(pts, J.a.col, 0.7 * fd * fl, 3); G3.lines.path(pts, '#ffffff', 0.4 * fd * fl, 1.2); }
+        else { G3.lines.seg(J.a.x, J.a.y, J.a.z, J.b.x, J.b.y, J.b.z, J.a.col, 0.7 * fd * fl, 3.2); G3.lines.seg(J.a.x, J.a.y, J.a.z, J.b.x, J.b.y, J.b.z, '#ffffff', 0.45 * fd * fl, 1.2); }
+        G3.glow.add(J.b.x, J.b.y, J.b.z, 30 * (1 + a), J.a.col, 0.5 * fd, 5);
+        return true;
+      }
+      const a = (e - f.t0) / 560; if (a >= 1) return false;
+      const fd = 1 - a, p0 = f.p, s = Math.max(10, f.k);
+      G3.glow.add(p0.x, p0.y, p0.z, s * (0.5 + a * 1.2), '#ffffff', 0.65 * fd * fd, 1);
+      G3.glow.add(p0.x, p0.y, p0.z, s * (1.8 + a * 2.2), p0.col, 0.45 * fd, 2, f.t0);
+      G3.glow.add(p0.x, p0.y, p0.z, s * (0.8 + a * 3.4), p0.col, 0.75 * fd * fd, 5);
+      if (f.kind === 'out') for (let i = 0; i < 6; i++) { const ang = i * 1.05 + f.t0, sp = s * 2.2 * a; G3.glow.add(p0.x + (p0.f[0] + Math.cos(ang) * 0.5) * sp, p0.y + (p0.f[1] + Math.sin(ang) * 0.4) * sp, p0.z + (p0.f[2] + Math.sin(ang) * 0.5) * sp, s * 0.16, p0.col, fd, 3, 0, [p0.f[0] + Math.cos(ang) * 0.5, p0.f[1], p0.f[2] + Math.sin(ang) * 0.5], 4); }
+      return true;
+    });
+    // the course: flown part bright, the rest faint; a jump shows as a faint dotted link between its portals
+    const col = FCOL(tw.fid), fade = 1 - smooth01(P.a1, P.dur, e), ahead = (1 - smooth01(P.c1, P.a1, e));
+    legs.forEach((Lg, i) => {
+      const R = Lg.R, s0 = sLead - Lg.g0;
+      const k0 = R.len.findIndex(v => v >= s0), cut = s0 <= 0 ? 0 : k0 < 0 ? R.pts.length : k0;
+      const cur = lw.leg === i && trail[0] ? [trail[0]] : [];
+      if (cut > 0) G3.lines.path(R.pts.slice(0, cut).concat(cur), col, 0.42 * fade, 2, [10, 22, 0.5]);
+      if (cut < R.pts.length - 1) G3.lines.path(cur.concat(R.pts.slice(cut)), col, 0.16 * fade * ahead, 1.6, [4, 14, 0.5]);
+    });
+    for (const J of jumps) {
+      const done = sLead >= J.g1 ? 0.3 : 0.14;
+      if (J.kind === 'worm') { const m = J.a.arc, pts = []; for (let i = 0; i <= 16; i++) { const q = i / 16; pts.push([(1 - q) * (1 - q) * J.a.x + 2 * q * (1 - q) * m[0] + q * q * J.b.x, (1 - q) * (1 - q) * J.a.z + 2 * q * (1 - q) * m[1] + q * q * J.b.z]); } G3.lines.path(pts, J.a.col, done * fade, 1.4, [3, 12, 0.5]); }
+      else G3.lines.path([[J.a.x, J.a.z], [J.b.x, J.b.z]], J.a.col, done * fade, 1.4, [3, 12, 0.5]);
+    }
     if (tw.n > fly.length && tw.leadXY) { const [x, z, y, kk] = tw.leadXY, [qx, qy] = S(x, z, y); G3.ov.tweens.push([qx, qy - kk * g3Scale(x, z) * 0.9 - 8, tw.n, tw.fid]); }
   }
+  G3.portalHot = hotNext;
 }
 /* quick moves: dart straight along the lanes */
 function g3QuickTween(tw, now) {
   const st = UI.st, n = tw.path.length - 1;
   const e = clamp(tw.t, 0, 1), p = (e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2) * n, i = Math.min(n - 1, Math.floor(p)), u = p - i;
-  const a = st.systems[tw.path[i]], b = st.systems[tw.path[i + 1]];
+  const a = st.systems[tw.path[i]], b = st.systems[tw.path[i + 1]], kind = hopKind(st, tw.path[i], tw.path[i + 1]);
+  if (kind !== 'lane') {
+    const p0 = u < 0.5 ? portalAt(st, tw.path[i], kind, tw.path[i + 1], true) : portalAt(st, tw.path[i + 1], kind, tw.path[i], false), w = 1 - Math.abs(u - 0.5) * 2;
+    G3.glow.add(p0.x, p0.y, p0.z, 22 * (0.6 + w), '#ffffff', 0.9 * w, 1); G3.glow.add(p0.x, p0.y, p0.z, 40 * (0.5 + w), p0.col, 0.6 * w, 5);
+    return;
+  }
   const x = a.x + (b.x - a.x) * u, z = a.y + (b.y - a.y) * u, yaw = Math.atan2(-(b.y - a.y), b.x - a.x);
   const k = g3Scale(x, z), types = (tw.types || []).filter(Boolean).sort((p1, p2) => shipLen(p2) - shipLen(p1)), lead = types[0] || 'frigate';
   const boost = Math.max(1, 28 / (shipLen3(lead) * SCN * k));

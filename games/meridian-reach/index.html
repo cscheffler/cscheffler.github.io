@@ -2,27 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Meridian Reach</title>
 <meta name="description" content="A turn-based space strategy game for four asymmetric powers.">
-<meta name="theme-color" content="#0b1b35">
-<meta property="og:title" content="Meridian Reach">
-<meta property="og:description" content="A turn-based space strategy game for four asymmetric powers. Plays on phone and desktop.">
-<meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Meridian Reach">
-<link rel="preload" href="fonts/martian-mono-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-/* Instrument Serif and Martian Mono, self-hosted (SIL Open Font License, see fonts/) */
-@font-face { font-family: 'Martian Mono'; font-style: normal; font-weight: 100 800; font-stretch: 75% 112.5%; font-display: swap; src: url(fonts/martian-mono-latin-ext-wdth-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-ext-400-italic.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: 'Martian Mono'; font-style: normal; font-weight: 100 800; font-stretch: 75% 112.5%; font-display: swap; src: url(fonts/martian-mono-latin-wdth-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-</style>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root {
   /* Layout: a full-bleed polar star chart under a thin instrument band. The "plate" panel
@@ -1402,7 +1386,7 @@ const SCENARIOS = {
   },
   nova: {
     id: 'nova', plate: 'VI', grand: true, name: 'Nova', tag: 'Grand · three powers · a dying star',
-    desc: 'Erebus is dying. The worlds around it are fabulously rich until it goes nova and burns everything within one jump.',
+    desc: 'Erebus is dying. The worlds around it are fabulously rich until it goes nova, burning everything within one jump and battering the ring beyond.',
     map: { count: 30, shape: 'ring', center: true, w: 1100, h: 760, extra: 0.45, guards: 0.08, anom: 0.32 },
     rules: { vp: 150, turnLimit: 80, deep: true },
     novaRound: 16,
@@ -1429,7 +1413,7 @@ const SCENARIOS = {
       if (!st.vars.novaDone) {
         if (left <= 0) { goNova(st); return; }
         if ([8, 4, 2, 1].includes(left)) {
-          const text = left === 1 ? 'Erebus goes nova next round. Get everything within one jump clear.' : `Erebus will go nova in ${left} rounds.`;
+          const text = left === 1 ? 'Erebus goes nova next round. Get everything within one jump clear: ships a jump further out lose half their health.' : `Erebus will go nova in ${left} rounds.`;
           log(st, null, text, c.id); emit('notice', { text, sys: c.id });
         }
       } else if (c.owner) addRenown(st, c.owner, 3, `The ${FACTIONS[c.owner].short} draws 3 renown from the Erebus Forge.`, c.id);
@@ -1450,16 +1434,16 @@ const SCENARIOS = {
       return { label: 'Nova in', value: String(this.novaRound - st.round), alert: this.novaRound - st.round <= 6 };
     },
     sysNote(st, s) {
-      if (s.dying) return `<b>Erebus is dying.</b> It goes nova in ${this.novaRound - st.round} rounds, destroying every ship and world within one jump. Until then, it is the richest system in the Reach.`;
+      if (s.dying) return `<b>Erebus is dying.</b> It goes nova in ${this.novaRound - st.round} rounds, destroying every ship and world within one jump and battering the systems a jump beyond. Until then, it is the richest system in the Reach.`;
       if (s.forge) return '<b>The Erebus Forge.</b> Its holder gains 3 renown at the start of every round.';
       if (s.scorched) return '<b>Scorched.</b> The nova stripped this world. It yields less than before.';
       const d = st.vars.ring[s.id];
       if (!st.vars.novaDone && d === 1) return `<b>In the blast zone.</b> Rich now (+2 to both resources), but everything here is destroyed when Erebus goes nova in ${this.novaRound - st.round} rounds.`;
-      if (!st.vars.novaDone && d === 2) return '<b>Near Erebus.</b> +1 to both resources. The nova will knock this system down a level and damage ships here.';
+      if (!st.vars.novaDone && d === 2) return '<b>Near Erebus.</b> +1 to both resources. When Erebus goes nova, ships here lose half their health, and the world loses a level of development and all its defences.';
       return null;
     },
-    tip: 'Milk the <b>blast zone</b> early, then get every ship out a round or two before the nova. The forge left behind pays 3 renown a round.',
-    brief: 'Worlds near the dying star Erebus are fabulously rich, but in round 16 it goes nova: everything within one jump is destroyed. Then fight for the forge it leaves behind, worth 3 renown a round. Reach 150 renown first.',
+    tip: 'Milk the <b>blast zone</b> early, then get every ship out a round or two before the nova, ideally two jumps clear: ships just outside the zone lose half their health. The forge left behind pays 3 renown a round.',
+    brief: 'Worlds near the dying star Erebus are fabulously rich, but in round 16 it goes nova: everything within one jump is destroyed, and ships one jump further out lose half their health. Then fight for the forge it leaves behind, worth 3 renown a round. Reach 150 renown first.',
   },
   awakening: {
     id: 'awakening', plate: 'VII', grand: true, name: 'The Awakening', tag: 'Grand · four powers · machines wake',
@@ -1533,6 +1517,7 @@ function farSystems(st, R, n, minHop) {
 }
 function goNova(st) {
   const c = st.systems[st.vars.star]; let lost = 0;
+  emit('fx', { kind: 'novaPre', sys: c.id });   // lets the chart remember how things looked before the blast
   for (const [k, d] of bfsWithin(st, c.id, 2)) {
     const s = st.systems[k], here = st.ships.filter(x => x.sys === k);
     if (d <= 1) {
@@ -1551,7 +1536,7 @@ function goNova(st) {
   log(st, null, `Erebus goes nova. ${lost} ship${lost === 1 ? ' is' : 's are'} lost in the blast.`, c.id);
   emit('fx', { kind: 'nova', sys: c.id });
   emit('changed');
-  emit('event', { kind: 'nova', title: 'Erebus goes nova', text: `The star tears itself apart. ${lost} ship${lost === 1 ? ' is' : 's are'} lost, and every world within one jump is stripped bare. Where Erebus stood, a neutron forge now spins: whoever holds it gains 3 renown every round.`, sys: c.id });
+  emit('event', { kind: 'nova', title: 'Erebus goes nova', text: `The star tears itself apart. ${lost} ship${lost === 1 ? ' is' : 's are'} lost, and every world within one jump is stripped bare. A jump further out, ships are battered to half strength and worlds lose a level and their defences. Where Erebus stood, a neutron forge now spins: whoever holds it gains 3 renown every round.`, sys: c.id });
   checkEliminations(st);
 }
 /* ---------- The Awakening: precursor warbands ---------- */
@@ -4677,7 +4662,7 @@ function costHTML(c) {
 }
 function yieldHTML(y) { return `<span class="cost">${use('i-a', 'ic ic-a')}${y.a}</span><span class="cost">${use('i-f', 'ic ic-f')}${y.f}</span>`; }
 const fname = fid => factionDef(fid) ? factionDef(fid).short : '';
-function canAct() { const st = UI.st; return !!st && !UI.demo && !UI.busy && !UI.battle && !st.over && cur(st) === st.player; }
+function canAct() { const st = UI.st; return !!st && !UI.demo && !UI.busy && !UI.battle && !UI.nova && !st.over && cur(st) === st.player; }
 function known(s) { return UI.viewer == null || !!UI.st.factions[UI.viewer].explored[s.id]; }
 function visible(id) { return UI.viewer == null || UI.vis.has(id); }
 function hidden(id) { return (UI.hideCount.get(id) || 0) > 0; }
@@ -4736,6 +4721,8 @@ function sfx(name) {
       case 'boom': noise(a, 0.6, { vol: 0.12, f0: 900, f1: 60 }); tone(a, 70, 0.5, { vol: 0.08, to: 35 }); break;
       case 'event': [660, 880, 1320].forEach((f, i) => tone(a, f, 0.7, { vol: 0.03, at: i * 0.09 })); break;
       case 'nova': noise(a, 2.4, { vol: 0.16, f0: 600, f1: 40 }); tone(a, 55, 2.2, { vol: 0.1, to: 28 }); tone(a, 880, 1.2, { vol: 0.02, at: 0.1, to: 220 }); break;
+      case 'novaRise': noise(a, 1.6, { vol: 0.05, f0: 90, f1: 1600 }); tone(a, 36, 1.6, { vol: 0.08, to: 92 }); tone(a, 1500, 0.45, { vol: 0.012, at: 1.15, to: 4200 }); break;
+      case 'forge': tone(a, 196, 1.0, { type: 'triangle', vol: 0.04, to: 784 }); tone(a, 294, 0.9, { type: 'triangle', vol: 0.03, at: 0.12, to: 1175 }); break;
       case 'turn': tone(a, 110, 0.7, { vol: 0.06 }); tone(a, 165, 0.7, { vol: 0.03, at: 0.05 }); break;
       case 'error': tone(a, 140, 0.12, { type: 'square', vol: 0.02 }); break;
       case 'win': [392, 494, 587, 784].forEach((f, i) => tone(a, f, 0.6, { type: 'triangle', vol: 0.05, at: i * 0.12 })); break;
@@ -4836,7 +4823,7 @@ function arrivingAt(sys) { return UI.tweens.find(tw => !tw.quick && tw.t < 1 && 
 function onEngine(type, d) {
   if (UI.inDemo || UI.booting) { if (UI.demo) demoEvent(type, d); return; }
   const st = UI.st; if (!st) return;
-  if (AT_ARRIVAL.has(type) && d && d.sys != null) { const tw = arrivingAt(d.sys); if (tw) { tw.after.push([type, d]); return; } }
+  if (AT_ARRIVAL.has(type) && d && d.sys != null && !(type === 'fx' && /^nova/.test(d.kind))) { const tw = arrivingAt(d.sys); if (tw) { tw.after.push([type, d]); return; } }
   // the end of a power, or of the game, waits for the fleets still in the air
   if (type === 'gameOver' || type === 'eliminated') { const tw = UI.tweens.filter(x => !x.quick && x.t < 1).pop(); if (tw) { tw.after.push([type, d]); return; } }
   if (st.tut) tutTrack(st, type, d);
@@ -4873,7 +4860,9 @@ function onEngine(type, d) {
     case 'develop': if (d.fid === P) { sfx('claim'); addFx('ring', d.sys, d.fid); } break;
     case 'tech': if (d.fid === P) sfx('build'); break;
     case 'fx':
+      if (d.kind === 'novaPre') { novaSnap(d.sys); break; }
       if (d.kind === 'nova') {
+        if (G3.ok && novaBegin(d.sys)) break;   // the 3D chart plays the whole blast out
         addFx('nova', d.sys, null); sfx('nova'); UI.activeUntil = performance.now() + 3500;
         fitSystems(Object.entries(st.vars.ring || {}).filter(([, v]) => v <= 1).map(([k]) => +k));
         break;
@@ -5648,6 +5637,7 @@ function renderDock() {
   b.disabled = !my; $('#btnNext').disabled = !my;
   if (st.over) b.textContent = 'Game over';
   else if (UI.battle) b.textContent = 'Battle…';
+  else if (UI.nova) b.textContent = 'Nova…';
   else if (!my) b.textContent = 'Rivals moving…';
   else { const n = needsOrders().size; b.innerHTML = `End turn${n ? ` <span class="badge">${n} idle</span>` : ''}`; }
 }
@@ -5715,7 +5705,7 @@ function briefHTML(st) {
         <div><dt>Fleet</dt><dd>${fleetUsed(st, P)} / ${fleetCap(st, P)}</dd></div>
       </dl>
     </div>
-    <div class="sect"><div class="sect-h">Ships with orders to give</div>${canAct() ? idle : '<p class="hint">Your rivals are moving.</p>'}</div>
+    <div class="sect"><div class="sect-h">Ships with orders to give</div>${canAct() ? idle : `<p class="hint">${UI.nova ? 'Erebus is going nova.' : UI.battle ? 'A battle is under way.' : 'Your rivals are moving.'}</p>`}</div>
     ${powers}
     <div class="sect"><div class="sect-h">Field note</div><p class="tip">${tip}</p></div>`;
   return panelFrame(D.short + ' command', `Round ${st.round}`, body);
@@ -6360,7 +6350,7 @@ const EVENT_EYEBROW = { vault: 'Precursor Vault', wonder: 'Wonder complete', raz
 async function showEvent(d) {
   const st = UI.st; if (!st) return;
   const s = d.sys != null ? st.systems[d.sys] : null;
-  if (d.kind === 'nova') await sleep(1700);
+  if (d.kind === 'nova') { if (UI.nova) { while (UI.nova) await sleep(100); await sleep(200); } else await sleep(1700); }
   else if (s && (d.kind === 'warden' || d.fid === st.player)) { focusSys(d.sys); await sleep(350); }
   sfx(d.kind === 'razed' || (d.kind === 'warden' && /wakes/.test(d.title)) ? 'boom' : 'event');
   const fid = d.fid || 'remnant';
@@ -7111,6 +7101,8 @@ function g3Init() {
     G3.v4 = new THREE.Vector4();
     // light for ships and structures: a warm key from the upper left, a cool rim from behind, a dim sky
     g3Lights(G3.scene);
+    // the light of a nova: always present (so nothing recompiles when it flares), dark until then
+    G3.novaLight = new THREE.PointLight(0xffffff, 0, 1000, 1.3); G3.scene.add(G3.novaLight);
     G3.env = g3MakeEnv();
     g3MakeBackdrop();
     G3.glow = new GlowBatch(4096, THREE.AdditiveBlending); G3.glow.mesh.renderOrder = 30; G3.scene.add(G3.glow.mesh);
@@ -7966,9 +7958,10 @@ const SHIP3D = {
 
   /* ---------- Korr Syndicate: patched, rusted salvage hulls, steel rams, cargo, mint running lights ---------- */
   mothership(m, p) {
-    const hx = [[0.97, 0], [0.56, -0.53], [-0.58, -0.53], [-0.97, 0], [-0.58, 0.53], [0.56, 0.53]];
+    // a pointed bow and a square transom at the stern
+    const hx = [[0.97, 0], [0.56, -0.53], [-0.62, -0.53], [-0.86, -0.38], [-0.86, 0.38], [-0.62, 0.53], [0.56, 0.53]];
     m.add(slabG(hx, 0.1, 0.12, 0.88, 0.93), [p.hull, p.hull2]);
-    m.add(slabG([[0.74, 0], [0.44, -0.38], [-0.46, -0.38], [-0.74, 0], [-0.46, 0.38], [0.44, 0.38]], 0.07, 0, 0.88, 0.92), [p.hull, p.hull2], { p: [0, 0.09, 0], role: 'hull2' });
+    m.add(slabG([[0.74, 0], [0.44, -0.38], [-0.46, -0.38], [-0.64, -0.26], [-0.64, 0.26], [-0.46, 0.38], [0.44, 0.38]], 0.07, 0, 0.88, 0.92), [p.hull, p.hull2], { p: [0, 0.09, 0], role: 'hull2' });
     // hangar mouths at the bow, framed in hazard stripes, lit inside
     for (const z of [-0.2, 0.2]) {
       m.add(boxG(0.34, 0.07, 0.16), INK, { p: [0.47, 0.17, z] });
@@ -8000,9 +7993,14 @@ const SHIP3D = {
       for (let k = 0; k < 4; k++) m.add(boxG(0.05, 0.11, 0.008), '#5d6663', { p: [-0.66 + k * 0.07, 0.15, s * 0.42], role: 'steel' });
     }
     for (const [x, z, w, d] of [[-0.36, -0.44, 0.3, 0.1], [0.3, 0.46, 0.22, 0.08], [-0.72, 0.16, 0.12, 0.16], [0.1, -0.3, 0.1, 0.08]]) m.add(boxG(w, 0.012, d), p.rust, { p: [x, 0.105, z], r: [0, 0.3, 0], role: 'rust' });
-    for (const [x, z] of [[0.56, -0.53], [-0.58, -0.53], [0.56, 0.53], [-0.58, 0.53], [0.97, 0]]) m.add(sphG(6, 4), p.acc, { p: [x * 0.95, 0.06, z * 0.95], s: [0.025, 0.025, 0.025], e: 1, role: 'lamp' });
-    m.add(boxG(0.1, 0.2, 0.84), p.dark, { p: [-0.96, 0, 0] });
-    for (const z of [-0.28, -0.1, 0.1, 0.28]) m.add(cylX(0.05, 0.065, 0.1, 10), p.dark, { p: [-1.02, 0, z], role: 'steel' }).engine(-1.06, 0, z, 0.055);
+    for (const [x, z] of [[0.56, -0.53], [0.56, 0.53], [0.97, 0], [-0.62, -0.53], [-0.62, 0.53]]) m.add(sphG(6, 4), p.acc, { p: [x * 0.95, 0.06, z * 0.95], s: [0.025, 0.025, 0.025], e: 1, role: 'lamp' });
+    // a painted engine deck across the whole transom, edged in hazard stripes, four nozzles set into it
+    m.add(boxG(0.07, 0.19, 0.74), [p.hull, p.hull2], { p: [-0.885, 0, 0] });
+    m.add(boxG(0.02, 0.2, 0.76), p.hull2, { p: [-0.925, 0, 0], role: 'hazard' });
+    for (const z of [-0.27, -0.09, 0.09, 0.27]) {
+      m.add(cylX(0.062, 0.062, 0.03, 12), p.dark, { p: [-0.94, 0, z] });
+      m.add(cylX(0.048, 0.064, 0.09, 12), p.dark, { p: [-0.985, 0, z], role: 'steel' }).engine(-1.03, 0, z, 0.052);
+    }
   },
   skiff(m, p) {
     for (const s of [-1, 1]) {
@@ -9078,6 +9076,7 @@ function g3Draw(now) {
   if (G3.forSt !== st) { g3Forget(); G3.forSt = st; }
   g3SyncCam();
   G3.t = t; G3.ov = { fleets: [], tweens: [], battle: [], pointer: null, flash: 0 };
+  if (G3.nova) { novaStep(now); if (G3.nova) novaShake(); }
   SURF_TIME.value = t;
   G3.vSize = UI.H / (2 * Math.tan(FOV * Math.PI / 360));
   // backdrop drifts very slightly with the view
@@ -9090,18 +9089,19 @@ function g3Draw(now) {
   for (const c of G3.clouds) G3.glow.add(c.x, c.y, c.z, c.r, c.col, c.a, 6, c.rot + t * 0.004);
 
   // territory haze
-  for (const s of st.systems) if (s.owner && known(s)) G3.decals.add(s.x, s.y, 118 * SCN, FCOL(s.owner), 0.2);
+  for (const s0 of st.systems) { const s = novaView(s0); if (s.owner && known(s)) G3.decals.add(s.x, s.y, 118 * SCN, FCOL(s.owner), 0.2); }
   g3Lanes(st);
   // systems
   const vis = [];
   for (const s of st.systems) {
     const [x, y] = S(s.x, s.y), k = g3Scale(s.x, s.y), pad = (LAY.foot + 40) * SCN * k;
     if (x < -pad || y < -pad * 1.4 || x > UI.W + pad || y > UI.H + pad) continue;
-    vis.push(s); g3System(s, t, now, k);
+    vis.push(s); g3System(novaView(s), t, now, k);
   }
   g3Fleets(vis, t, now);
   g3Tweens(t, now);
   if (UI.battle) g3Battle(UI.battle, t, now);
+  if (G3.nova) novaDraw(t, now);
   g3Marks(now);
   g3Fx(now);
   for (const p of G3.pools.values()) p.end();
@@ -9264,6 +9264,7 @@ function starGlow(x, y, z, r, col, dim, flare, t, k = 1) {
   if (flare) G3.glow.add(gx, gy, gz, r * flare * k * big, col, 0.5 * dim * big, 2, t * 0.04);
 }
 function g3Star(s, t, now, k, dim) {
+  if (G3.nova && s.id === G3.nova.sid && !G3.nova.inStar) return novaStar(s, t, now, k, dim);
   const x = s.x, z = s.y, col = STAR_TYPES[s.star].color;
   let r = (STAR3[s.star] || 6) * SCN;
   const boost = clamp(5 / (r * k), 1, 2.6); r *= boost;
@@ -9281,11 +9282,11 @@ function g3Star(s, t, now, k, dim) {
     return;
   }
   if (s.forge) {
-    const R = 4.4 * SCN * boost;
+    const fk = G3.forgeK == null ? 1 : G3.forgeK, R = 4.4 * SCN * boost * (0.3 + 0.7 * fk);
     g3StarMesh('star', '#e8f8ff', R, x, 0, z, t, s.id, 0, 1.2 * dim);
     starGlow(x, 0, z, R, '#9fe0ff', dim, 9, t, 1.2);
     for (const kk of [0, Math.PI]) {
-      const a = t * 0.9 + kk, d = [Math.cos(a), 0.12, Math.sin(a)], L = 34 * SCN;
+      const a = t * 0.9 + kk, d = [Math.cos(a), 0.12, Math.sin(a)], L = 34 * SCN * fk;
       G3.glow.add(x + d[0] * L * 0.5, d[1] * L * 0.5, z + d[2] * L * 0.5, R * 1.4, '#cfefff', 0.6 * dim, 3, 0, [-d[0], -d[1], -d[2]], L / (R * 2.8));
     }
     g3Debris(s, x, z, t, 12 * SCN, 18 * SCN, '#8a6b52', 0.45, true);
@@ -9438,9 +9439,10 @@ function g3Fleets(vis, t, now) {
         if (hidden(p.sh.id)) continue;
         drawn++;
         const L = shipLen3(p.sh.type), kk = L * SCN / 2 * boost, ph = p.sh.id * 1.37;
-        const [wx, wz] = parkXZ(q), wy = 7 + Math.sin(t * 1.1 + ph) * 1.2;
+        let [wx, wz] = parkXZ(q), roll = Math.sin(t * 0.8 + ph) * 0.05; const wy = 7 + Math.sin(t * 1.1 + ph) * 1.2;
+        const jo = G3.nova && novaJolt(sid, p.sh, wx, wz, kk); if (jo) { wx += jo[0]; wz += jo[1]; roll += jo[2]; }
         const ready = mine && myTurn && p.sh.moves > 0;
-        const mesh = place('ship', fid, p.sh.type, wx, wy, wz, q.yaw, kk, { engines: ready ? 2 : 1, roll: Math.sin(t * 0.8 + ph) * 0.05, now, seed: ph });
+        const mesh = place('ship', fid, p.sh.type, wx, wy, wz, q.yaw, kk, { engines: ready ? 2 : 1, roll, now, seed: ph });
         const [qx, qy] = S(wx, wz, wy), half = L * SCN * g3Scale(wx, wz) * boost * 0.55;
         if (pickable) UI.shipHits.push({ id: p.sh.id, x: qx, y: qy, rx: half * 0.95, ry: half * 0.5, mesh, box: g3ScreenBox(mesh) });
         // a ship chosen to move gets a halo at its own height
@@ -9874,8 +9876,8 @@ function g3Fx(now) {
 function g3Overlay(c, now) {
   const st = UI.st, t = now / 1000;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const s of st.systems) {
-    const k = g3Scale(s.x, s.y), zS = k * SCN, [x, y] = S(s.x, s.y);
+  for (const s0 of st.systems) {
+    const s = novaView(s0, true), k = g3Scale(s.x, s.y), zS = k * SCN, [x, y] = S(s.x, s.y);
     if (x < -120 || y < -120 || x > UI.W + 120 || y > UI.H + 160) continue;
     if (!known(s)) {
       c.fillStyle = hexA(C.mist, 0.7); c.font = `600 ${Math.round(clamp(12 * Math.sqrt(zS), 10, 16))}px ${MONO}`; c.fillText('?', x, y);
@@ -9886,7 +9888,7 @@ function g3Overlay(c, now) {
       const [lx, ly] = S(s.x, s.y + LAY.label * SCN);
       c.save(); if (fog) c.globalAlpha = 0.65; drawSceneLabel(c, s, lx, ly, Math.max(zS, 0.9)); c.restore();
     }
-    if (s.dying) {
+    if (s.dying && !G3.nova) {
       const left = Math.max(1, novaLeft(st)), fs = Math.round(clamp(9.5 * Math.sqrt(zS), 9.5, 13)), [nx, ny] = S(s.x, s.y + 22 * SCN);
       const txt = left <= 1 ? 'NOVA NEXT ROUND' : `NOVA IN ${left}`;
       c.font = `700 ${fs}px ${MONO}`; c.lineWidth = 3; c.strokeStyle = C.ink; c.strokeText(txt, nx, ny); c.fillStyle = C.alert; c.fillText(txt, nx, ny);
@@ -10032,8 +10034,10 @@ function battlePos(B, u, t) {
   return [x, y, z, yaw, kk];
 }
 function battleFx(B, kind, x, y, z, o) { B.fx.push({ kind, x, y, z, t0: B.e, ...o }); }
-function battleExplode(B, u, t) {
-  const [x, y, z, , kk] = battlePos(B, u, t), [c0, c1, c2] = BOOM[u.fid] || BOOM.terran, R = mulberry(u.id * 13 + 7);
+function battleExplode(B, u, t) { const [x, y, z, , kk] = battlePos(B, u, t); explodeAt(B, x, y, z, kk, u.fid, u.id); }
+/* a ship breaking up: flash, fireballs, a shock ring, sparks, tumbling chunks and smoke (into B.fx, on B's clock) */
+function explodeAt(B, x, y, z, kk, fid, id) {
+  const [c0, c1, c2] = BOOM[fid] || BOOM.terran, R = mulberry(id * 13 + 7), u = { fid };
   battleFx(B, 'flash', x, y, z, { s: kk * 1.5, c: c0, d: 170 });
   for (let i = 0; i < 4; i++) battleFx(B, 'ball', x + (R() - 0.5) * kk * 0.6, y + (R() - 0.3) * kk * 0.4, z + (R() - 0.5) * kk * 0.6, { s0: kk * (0.4 + R() * 0.3), s1: kk * (1.3 + R() * 0.7), c: i % 2 ? c1 : c2, d: 650 + R() * 350, lag: i * 40 });
   battleFx(B, 'ring', x, y, z, { s: kk * 4.2, c: c1, d: 620 });
@@ -10136,7 +10140,12 @@ function g3Battle(B, t, now) {
     const [qx, qy] = S(x, z, y), half = u.L * SCN * g3Scale(x, z) * 0.55;
     B.ov.push([qx, qy + half * 0.6 + 4, Math.max(18, half * 1.2), u.hp / u.max, u.fid]);
   }
-  // effects
+  fxDraw(B);
+  G3.ov.battle = B.ov; B.ov = [];
+}
+/* draw and age the effect particles on B's clock */
+function fxDraw(B) {
+  const e = B.e;
   B.fx = B.fx.filter(f => {
     const a0 = e - f.t0 - (f.lag || 0); if (a0 < 0) return true;
     const k = a0 / f.d; if (k >= 1) return false;
@@ -10172,10 +10181,17 @@ function g3Battle(B, t, now) {
         break;
       }
       case 'smoke': { const s = f.s0 + (f.s1 - f.s0) * Math.sqrt(k); G3.puff.add(f.x, f.y + k * 6, f.z, s, f.c, 0.42 * Math.sin(Math.min(1, k * 4) * Math.PI / 2) * fade, 4, f.t0 * 0.01 + k); break; }
+      case 'ember': { const tt = a0 / 1000; G3.glow.add(f.x + f.vx * tt, f.y + f.vy * tt, f.z + f.vz * tt, f.s, f.c, Math.sin(Math.min(1, k * 5) * Math.PI / 2) * fade * (0.6 + 0.4 * Math.sin(a0 / 90 + f.t0)), 1); break; }
+      case 'fire': {
+        // flames licking over a burning world, guttering out
+        const fl = 0.6 + 0.4 * Math.sin(a0 / 55 + f.t0);
+        G3.glow.add(f.x, f.y, f.z, f.s * fl, f.c, 0.9 * fade, 1);
+        G3.puff.add(f.x, f.y + k * f.s * 2, f.z, f.s * (0.8 + k * 1.6), '#2b2226', 0.45 * fade, 4, f.t0 * 0.01 + k);
+        break;
+      }
     }
     return true;
   });
-  G3.ov.battle = B.ov; B.ov = [];
 }
 function battleSkip(B) {
   // land every shot at once, and let the doomed go up together
@@ -10185,6 +10201,238 @@ function battleSkip(B) {
     to.hp = Math.max(0, to.hp - sh.dmg); if (to.hp <= 0 && to.dieAt == null) to.dieAt = B.e + Math.random() * 300;
   }
   B.endT = Math.min(B.endT, B.e + 1400);
+}
+
+/* ==========================================================================
+   THE NOVA. The engine burns everything at once; the chart plays it out.
+   Erebus swells and flickers, collapses to a point and detonates; a shock
+   wave rolls outward, each world in the blast zone catching fire as it
+   arrives and the ships there exploding in turn, while ships a jump further
+   out are thrown about. Then the Erebus Forge spins up in the remains. Until
+   the wave reaches a system, the chart shows it as it was before the blast.
+   ========================================================================== */
+const NOVA_T = { collapse: 1600, wave: 2700, forge: 4500, end: 6400 };
+/* called just before the engine applies the blast: remember how everything near Erebus looked */
+function novaSnap(sid) {
+  G3.novaSnap = null;
+  if (!G3.ok || UI.demo) return;
+  const st = UI.st, d = bfsWithin(st, sid, 2), snap = new Map(), ghosts = new Map();
+  for (const [k, dd] of d) {
+    const s = st.systems[k]; snap.set(k, { ...s, reson: { ...(s.reson || {}) } });
+    if (dd <= 1) { const list = st.ships.filter(x => x.sys === k).map(x => ({ ...x })); if (list.length) ghosts.set(k, list); }
+  }
+  G3.novaSnap = { sid, d, snap, ghosts };
+}
+function novaWaveR(N, e) { const u = clamp((e - NOVA_T.collapse) / NOVA_T.wave, 0, 1); return N.Rmax * (1 - Math.pow(1 - u, 1.8)); }
+function novaBegin(sid) {
+  const S0 = G3.novaSnap; G3.novaSnap = null;
+  if (!S0 || S0.sid !== sid || !G3.ok || UI.demo) return false;
+  const st = UI.st, c = st.systems[sid], det = NOVA_T.collapse;
+  let far = 0; for (const k of S0.d.keys()) { const s = st.systems[k]; far = Math.max(far, Math.hypot(s.x - c.x, s.y - c.y)); }
+  const Rmax = far + 110 * SCN, hitAt = new Map();
+  for (const [k, dd] of S0.d) {
+    const s = st.systems[k], f = clamp((Math.hypot(s.x - c.x, s.y - c.y) - 16 * SCN) / Rmax, 0, 1);
+    hitAt.set(k, dd === 0 ? det : det + (1 - Math.pow(1 - f, 1 / 1.8)) * NOVA_T.wave);
+  }
+  // ships caught in the blast go up one after another, biggest last
+  const doomed = new Map();
+  for (const [k, list] of S0.ghosts) list.slice().sort((a, b) => shipLen3(a.type) - shipLen3(b.type) || a.id - b.id)
+    .forEach((sh, i) => doomed.set(sh.id, { dieAt: hitAt.get(k) + 160 + i * 140, pops: 0, gone: false, side: i % 2 ? 1 : -1 }));
+  G3.nova = { st, sid, x: c.x, z: c.y, ...S0, Rmax, hitAt, doomed, hitDone: new Set(), jolted: new Set(), fx: [], e: 0, t0: performance.now(), boomT: -1e9 };
+  UI.nova = true; UI.activeUntil = performance.now() + NOVA_T.end + 500; UI.dirty = true;
+  if (typeof renderDock === 'function') renderDock();
+  // the camera moves in on the dying star
+  const z = clamp(Math.max(UI.cam.z, playZoom() * 1.3), 0.3, 2.4);
+  UI.camGoal = { x: c.x, y: c.y - viewOffsetY() / (z * Math.sin(PITCH)), z };
+  sfx('novaRise');
+  return true;
+}
+function novaEnd() {
+  G3.nova = null; UI.nova = false; G3.forgeK = 1; UI.dirty = true;
+  if (G3.novaLight) G3.novaLight.intensity = 0;
+  if (UI.st && typeof renderPanel === 'function') renderPanel();
+  if (UI.st && typeof renderDock === 'function') renderDock();
+}
+/* a system as the chart should show it: as it was, until the wave reaches it */
+function novaView(s, label) {
+  const N = G3.nova; if (!N) return s;
+  const v = N.snap.get(s.id); if (!v) return s;
+  const at = s.id === N.sid ? (label ? NOVA_T.forge : NOVA_T.collapse) : N.hitAt.get(s.id);
+  return N.e < at ? v : s;
+}
+function novaStep(now) {
+  const N = G3.nova;
+  if (N.st !== UI.st) { novaEnd(); return; }
+  N.e = N.hold != null ? N.hold : now - N.t0;
+  const e = N.e, det = NOVA_T.collapse;
+  if (e >= det && !N.boom) {
+    N.boom = true; sfx('nova');
+    fitSystems([...N.d.keys()]);
+    const R = mulberry(N.sid * 71 + 5);
+    for (let i = 0; i < 46; i++) { const a = R() * TAU, sp = (60 + R() * 140) * SCN; battleFx(N, 'ember', N.x, 4, N.z, { vx: Math.cos(a) * sp, vy: (R() - 0.3) * 18, vz: Math.sin(a) * sp, s: (1.6 + R() * 2.4) * SCN, c: R() < 0.5 ? '#ffd8a0' : '#ff8a3d', d: 2200 + R() * 2200 }); }
+  }
+  if (e >= NOVA_T.forge && !N.forged) {
+    N.forged = true; sfx('forge');
+    battleFx(N, 'flash', N.x, 0, N.z, { s: 26 * SCN, c: '#cfefff', d: 600 });
+    battleFx(N, 'ring', N.x, 2, N.z, { s: 70 * SCN, c: '#9fe0ff', d: 1100 });
+  }
+  // the light of the blast: a real light, so hulls nearby are lit by it
+  const L = G3.novaLight;
+  if (L) {
+    const c = clamp(e / det, 0, 1), jit = 0.75 + 0.25 * Math.sin(e / 23) * Math.sin(e / 37 + 1.3), k = e - det;
+    let I = e < det ? 1.4 * smooth01(0.2, 0.7, c) * jit * (1 - smooth01(0.8, 0.97, c)) : 9 * Math.exp(-k / 420) + 1.6 * Math.exp(-k / 1700);
+    if (e >= NOVA_T.forge - 600) I += 0.8 * smooth01(NOVA_T.forge - 600, NOVA_T.forge, e) * (1 - smooth01(NOVA_T.forge + 300, NOVA_T.end, e));
+    L.position.set(N.x, 14, N.z); L.distance = N.Rmax * 1.15; L.decay = 1.3; L.intensity = I;
+    L.color.set(e < det ? '#cfe8ff' : k < 350 ? '#ffffff' : e < NOVA_T.forge - 600 ? '#ffbe80' : '#bfe6ff');
+  }
+  if (e >= NOVA_T.end) novaEnd();
+}
+/* a shudder as the blast arrives */
+function novaShake() {
+  const N = G3.nova, k = N.e - NOVA_T.collapse; if (k < 0 || k > 1000) return;
+  const a = Math.pow(1 - k / 1000, 2) * G3.d * 0.007, cam = G3.cam;
+  cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a * 2;
+  cam.updateMatrixWorld(); G3.key[0] = NaN;
+}
+/* Erebus itself, through every stage */
+function novaStar(s, t, now, k, dim) {
+  const N = G3.nova, e = N.e, x = N.x, z = N.z, det = NOVA_T.collapse;
+  const boost = clamp(5 / (12 * SCN * k), 1, 2.6), R0 = 12 * SCN * Math.min(boost, 1.6);
+  if (e < det) {
+    // it swells and flickers, its flares lash out, then it falls in on itself
+    const c = e / det, swell = 1 + 0.34 * smooth01(0, 0.74, c), fall = 1 - smooth01(0.74, 0.98, c), heat = smooth01(0.25, 0.9, c);
+    const jit = 0.8 + 0.2 * Math.sin(e / 23) * Math.sin(e / 37 + 1.3) + 0.15 * Math.sin(e / 11);
+    const R = R0 * swell * Math.max(0.04, Math.pow(fall, 1.7));
+    g3StarMesh('star', '#d8eeff', R, x, 0, z, t, s.id, 0.7 * (1 - heat), (1.05 + 0.7 * heat) * jit * dim);
+    starGlow(x, 0, z, R, '#c4e8ff', dim * (0.85 + 0.5 * heat) * jit * (0.35 + 0.65 * fall), 5 + 7 * heat, t);
+    G3.glow.add(x, 0, z, R * 3.8, '#ff7a4a', (0.35 + 0.3 * heat) * fall * dim, 0);
+    G3.glow.add(x, 0, z, R0 * 10, '#ff6a3a', (0.18 + 0.12 * heat) * fall * dim, 0);
+    const n = 11 + Math.round(8 * heat);
+    for (let i = 0; i < n; i++) {
+      const a = i * 0.57 + s.id + t * (0.12 + heat * 0.5), q = (t * (0.3 + i * 0.04 + heat * 0.6) + i * 0.37) % 1, Lq = R * (0.7 + q * (1.8 + 2.2 * heat));
+      const dir = [Math.cos(a), 0.4 * Math.sin(i * 1.3), Math.sin(a)], d = 0.9 + q * 0.8;
+      G3.glow.add(x + dir[0] * R * d, dir[1] * R * d, z + dir[2] * R * d, R * 0.42 * (1 - q * 0.4), i % 3 ? '#ffb27a' : '#cfeeff', (1 - q) * 0.9 * fall * dim, 3, 0, [-dir[0], -dir[1], -dir[2]], Lq / (R * 0.42));
+    }
+    // the collapse: light pulled inward in rushing rings and streaks
+    const pull = smooth01(0.62, 0.8, c);
+    if (pull > 0) {
+      for (let i = 0; i < 3; i++) { const q = (e / 240 + i / 3) % 1; G3.glow.add(x, 0, z, R0 * (0.6 + 5.5 * (1 - q)), '#d8f0ff', pull * q * 0.7 * dim, 5); }
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * TAU + s.id, q = (e / 300 + i * 0.37) % 1, rr = R0 * (1 + 5 * (1 - q));
+        G3.glow.add(x + Math.cos(a) * rr, Math.sin(i * 2.1) * R0 * 0.4 * (1 - q), z + Math.sin(a) * rr, R0 * 0.22, '#e8f6ff', pull * q * 0.8 * dim, 3, 0, [-Math.cos(a), 0, -Math.sin(a)], 5);
+      }
+    }
+    if (c > 0.93) G3.glow.add(x, 0, z, R0 * (0.3 + 1.5 * smooth01(0.93, 1, c)), '#ffffff', 1, 1);
+    return;
+  }
+  const dt = e - det;
+  // the detonation: a white core, a fireball boiling outward, rays, a shell of light
+  const u1 = clamp(dt / 1300, 0, 1);
+  G3.glow.add(x, 0, z, R0 * (1.2 + 7 * Math.sqrt(clamp(dt / 450, 0, 1))), '#ffffff', Math.exp(-dt / 520), 1);
+  G3.glow.add(x, 0, z, R0 * (2 + 22 * Math.pow(u1, 0.6)), '#ffe8c4', 0.85 * Math.pow(1 - u1, 1.6), 4, s.id);
+  G3.glow.add(x, 0, z, R0 * (2.5 + 30 * Math.pow(u1, 0.55)), '#ff9a4a', 0.7 * Math.pow(1 - u1, 1.3), 4, s.id + 2);
+  G3.glow.add(x, 0, z, R0 * (3 + 38 * Math.pow(u1, 0.5)), '#ff5a2a', 0.45 * Math.pow(1 - u1, 1.1), 4, s.id + 4);
+  G3.glow.add(x, 0, z, R0 * 26 * (0.6 + 0.4 * u1), '#fff0dc', 0.8 * Math.exp(-dt / 260), 2, s.id * 0.3);
+  if (dt < 800) G3.glow.add(x, 0, z, R0 * (2 + 26 * Math.sqrt(dt / 800)), '#fff4e0', 0.8 * (1 - dt / 800), 5);
+  // what is left: a glowing cloud that cools and drifts
+  const neb = smooth01(300, 1400, dt) * (1 - smooth01(NOVA_T.forge - det, NOVA_T.end - det + 1500, dt));
+  for (let i = 0; i < 9; i++) { const a = i * 0.9 + s.id + dt * 0.00012, r = R0 * (2.6 + 0.35 * i) * (1 + dt / 7000); G3.glow.add(x + Math.cos(a) * r * 0.5, 0, z + Math.sin(a) * r * 0.5, r * 1.8, i % 3 === 0 ? '#b46cff' : i % 3 === 1 ? '#ff7a4a' : '#ffb070', 0.5 * neb * dim, 6, a); }
+  if (neb > 0) G3.glow.add(x, 0, z, R0 * 3, '#ffd2a0', 0.35 * neb * dim, 0);
+  // and the Forge spins up out of it
+  const f = smooth01(NOVA_T.forge - 700, NOVA_T.forge + 700, e);
+  if (f > 0) { G3.forgeK = f; N.inStar = true; try { g3Star(s, t, now, k, dim * f); } finally { N.inStar = false; G3.forgeK = 1; } }
+}
+/* ships a jump beyond the blast zone are thrown about as the wave passes */
+function novaJolt(sid, sh, wx, wz, kk) {
+  const N = G3.nova; if (!N || N.d.get(sid) !== 2) return null;
+  const k = N.e - N.hitAt.get(sid); if (k < 0 || k > 1600) return null;
+  let dx = wx - N.x, dz = wz - N.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  if (!N.jolted.has(sh.id)) {
+    N.jolted.add(sh.id); const R = mulberry(sh.id * 31 + 3);
+    battleFx(N, 'hit', wx - dx * kk * 0.45, 7, wz - dz * kk * 0.45, { s: Math.max(4, kk * 0.7), c: '#ffd0a0', d: 320, nx: -dx, nz: -dz });
+    for (let i = 0; i < 7; i++) { const a = Math.atan2(dz, dx) + (R() - 0.5) * 2.2, sp = kk * (1.5 + R() * 2.5); battleFx(N, 'spark', wx, 7, wz, { vx: Math.cos(a) * sp, vy: (R() - 0.2) * sp * 0.6, vz: Math.sin(a) * sp, s: kk * 0.1, c: R() < 0.5 ? '#ffe2b0' : '#ff9a4a', d: 500 + R() * 400 }); }
+    if (N.e - (N.hitT || -1e9) > 110) { sfx('hit'); N.hitT = N.e; }
+  }
+  const push = kk * 0.9 * Math.exp(-k / 420) * smooth01(0, 80, k);
+  return [dx * push, dz * push, Math.sin(k / 45) * 0.32 * Math.exp(-k / 450)];
+}
+function novaDraw(t, now) {
+  const N = G3.nova, st = UI.st, e = N.e, det = NOVA_T.collapse;
+  // the shock wave rolling out across the chart
+  if (e >= det && e < det + NOVA_T.wave + 700) {
+    const R = novaWaveR(N, e), fade = 1 - smooth01(det + NOVA_T.wave * 0.6, det + NOVA_T.wave + 600, e), gr = R / N.Rmax;
+    G3.decals.add(N.x, N.z, R, '#ff7a3a', 0.2 * fade);
+    G3.decals.add(N.x, N.z, R * 0.7, '#ffd8a8', 0.12 * fade * (1 - gr));
+    G3.lines.ring(N.x, N.z, R, '#fff4e0', 0.95 * fade, 4.5, { seg: 220, h: 3 });
+    G3.lines.ring(N.x, N.z, R * 0.985, '#ffb060', 0.45 * fade, 18, { seg: 220, h: 3 });
+    G3.lines.ring(N.x, N.z, R * 0.92, C.alert, 0.5 * fade, 3, { seg: 200, h: 2 });
+    const n = 72;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + Math.sin(i * 7.7) * 0.03, rr = R * (1 + 0.015 * Math.sin(i * 5.3 + e / 80));
+      G3.glow.add(N.x + Math.cos(a) * rr, 4, N.z + Math.sin(a) * rr, (7 + 4 * Math.sin(i * 3.1)) * SCN * (0.7 + 0.8 * gr), i % 3 ? '#ffcf90' : '#ff7a3a', 0.55 * fade, 4, i);
+    }
+    // debris streaming out ahead of and behind the front
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.39996 + N.sid, v = 0.82 + 0.3 * ((i * 0.618) % 1), rr = R * v;
+      G3.glow.add(N.x + Math.cos(a) * rr, 5 + (i % 5), N.z + Math.sin(a) * rr, 2.6 * SCN, '#ffe6c0', 0.75 * fade, 3, 0, [Math.cos(a), 0, Math.sin(a)], 6);
+    }
+  }
+  // the whole chart flinches white for an instant
+  if (e >= det && e < det + 700) G3.ov.flash = Math.max(G3.ov.flash || 0, 0.42 * Math.exp(-(e - det) / 170));
+  // each world lit by the blast, then hit by the wave
+  for (const [sid, dd] of N.d) {
+    if (sid === N.sid) continue;
+    const s = st.systems[sid]; if (!known(s)) continue;
+    const px = s.x + LAY.planet[0] * SCN, pz = s.y + LAY.planet[1] * SCN, pr = LAY.pr * SCN, hit = N.hitAt.get(sid);
+    let dx = px - N.x, dz = pz - N.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    const lit = (e >= det ? Math.exp(-(e - det) / 500) * (1 - 0.5 * dl / N.Rmax) : 0) + Math.exp(-Math.abs(e - hit) / 180);
+    if (lit > 0.02) G3.glow.add(px - dx * pr * 0.45, 0, pz - dz * pr * 0.45, pr * 1.7, '#ffe2b8', Math.min(0.85, 0.6 * lit), 0);
+    if (e >= hit && !N.hitDone.has(sid)) {
+      N.hitDone.add(sid);
+      const was = N.snap.get(sid), R = mulberry(sid * 53 + 11);
+      if (dd === 1) {
+        // the world burns and its star reddens
+        battleFx(N, 'flash', s.x, 0, s.y, { s: 34 * SCN, c: '#ffb07a', d: 520 });
+        battleFx(N, 'flash', px, pr * 0.3, pz, { s: pr * 1.8, c: '#fff0d0', d: 280 });
+        for (let i = 0; i < 4; i++) battleFx(N, 'ball', px + (R() - 0.5) * pr, pr * (0.2 + R() * 0.5), pz + (R() - 0.5) * pr, { s0: pr * 0.5, s1: pr * (1.4 + R() * 0.6), c: i % 2 ? '#ff8a3d' : '#ff5a2a', d: 800 + R() * 400, lag: i * 60 });
+        battleFx(N, 'ring', px, pr * 0.2, pz, { s: pr * 5, c: '#ffb060', d: 760 });
+        for (let i = 0; i < 8; i++) { const a = R() * TAU, rr = pr * (0.3 + R() * 0.6); battleFx(N, 'fire', px + Math.cos(a) * rr, pr * (0.3 + R() * 0.4), pz + Math.sin(a) * rr * 0.6 + pr * 0.25, { s: pr * (0.25 + R() * 0.2), c: R() < 0.5 ? '#ff7a2a' : '#ffb050', d: 2200 + R() * 1400, lag: 120 + i * 70 }); }
+        for (let i = 0; i < 12; i++) { const a = Math.atan2(dz, dx) + (R() - 0.5) * 2, sp = (14 + R() * 30) * SCN; battleFx(N, 'ember', px, pr * 0.4, pz, { vx: Math.cos(a) * sp, vy: 6 + R() * 12, vz: Math.sin(a) * sp, s: (1.2 + R() * 1.6) * SCN, c: R() < 0.5 ? '#ffd8a0' : '#ff8a3d', d: 1600 + R() * 1400 }); }
+        if (e - N.boomT > 120) { sfx('boom'); N.boomT = e; }
+      } else if (was && was.owner && was.def > 0) {
+        // the shield a jump further out takes the wave and fails
+        const Rs = pr + 3.6 * SCN;
+        battleFx(N, 'shield', px, 0, pz, { s: Rs * 1.35, c: FCOL(was.owner), d: 520, ax: px - dx * Rs, ay: 0, az: pz - dz * Rs });
+        battleFx(N, 'ring', px, 0, pz, { s: Rs * 3, c: FCOL(was.owner), d: 600 });
+        if (e - (N.hitT || -1e9) > 110) { sfx('hit'); N.hitT = e; }
+      }
+    }
+  }
+  // ships caught in the blast zone: thrown back by the wave, then they go up
+  for (const [sid, list] of N.ghosts) {
+    const s = st.systems[sid]; if (!known(s) || !visible(sid)) continue;
+    const hit = N.hitAt.get(sid), { out } = g3Layout(sid, list);
+    for (const F of out) for (const p of F.pos) {
+      const D = N.doomed.get(p.sh.id); if (!D || D.gone) continue;
+      const q = G3.park && G3.park.get(p.sh.id), ph = p.sh.id * 1.37;
+      let [wx, wz] = q && q.sys === sid ? parkXZ({ ...q, boost: F.boost }) : parkXZ({ ax: F.ax, az: F.az, ox: p.x * F.dir, oy: p.y, boost: F.boost });
+      let yaw = q && q.sys === sid ? q.yaw : F.yaw, roll = Math.sin(t * 0.8 + ph) * 0.05, wy = 7 + Math.sin(t * 1.1 + ph) * 1.2, eng = 1;
+      const kk = shipLen3(p.sh.type) * SCN / 2 * F.boost;
+      if (e >= hit) {
+        let dx = wx - N.x, dz = wz - N.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+        const k = e - hit, push = kk * 1.1 * smooth01(0, 220, k) + k / 1000 * kk * 0.8;
+        wx += dx * push; wz += dz * push; roll += D.side * k / 380; yaw += D.side * k / 1400; wy -= k / 1000 * 4;
+        eng = Math.sin(now / 40 + ph) > 0 ? 0.6 : 0;
+        if (!D.lit) { D.lit = true; battleFx(N, 'hit', wx - dx * kk * 0.4, wy, wz - dz * kk * 0.4, { s: Math.max(4, kk * 0.8), c: '#ffd8a8', d: 300, nx: -dx, nz: -dz }); }
+      }
+      const bc = (BOOM[F.fid] || BOOM.terran)[1];
+      if (e >= D.dieAt && D.pops < 1) { D.pops = 1; battleFx(N, 'flash', wx + kk * 0.3, wy, wz - kk * 0.2, { s: kk * 0.8, c: bc, d: 180 }); }
+      if (e >= D.dieAt + 160 && D.pops < 2) { D.pops = 2; battleFx(N, 'flash', wx - kk * 0.4, wy, wz + kk * 0.25, { s: kk * 0.9, c: bc, d: 180 }); }
+      if (e >= D.dieAt + 330) { D.gone = true; explodeAt(N, wx, wy, wz, kk, F.fid, p.sh.id); continue; }
+      place('ship', F.fid, p.sh.type, wx, wy, wz, yaw, kk, { engines: eng, roll, now, seed: ph });
+    }
+  }
+  fxDraw(N);
 }
 
 /* ==========================================================================
@@ -10529,5 +10777,5 @@ if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude
 else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});
 
 </script>
-</body>
-</html>
+
+</body></html>

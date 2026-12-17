@@ -7901,7 +7901,11 @@ class GlowBatch {
           vec2 q = position.xy;
           float c = cos(iPrm.w), s = sin(iPrm.w);
           q = vec2(q.x*c - q.y*s, q.x*s + q.y*c);
-          if (iPrm.z > 0.0) {
+          if (iPrm.y > 8.5) {                                         // a ribbon lying along iDir in space, turned to face the eye: it shortens, and passes behind things, as it should
+            mv = modelViewMatrix * vec4(iPos + iDir * position.x * iPrm.z * iPrm.x, 1.0);
+            vec3 sd = cross((modelViewMatrix * vec4(iDir, 0.0)).xyz, mv.xyz); float sl = length(sd);
+            mv.xyz += sl > 1e-5 ? sd / sl * position.y * iPrm.x : vec3(0.0); q = vec2(0.0);
+          } else if (iPrm.z > 0.0) {
             vec4 mv2 = modelViewMatrix * vec4(iPos + iDir, 1.0);
             vec2 ax = mv2.xy - mv.xy; float L = length(ax); ax = L > 1e-5 ? ax / L : vec2(1.0, 0.0);
             vec2 ay = vec2(-ax.y, ax.x);
@@ -7927,10 +7931,10 @@ class GlowBatch {
             float rays = max(0.0, 1.0 - p.x * 22.0) * pow(max(0.0, 1.0 - p.y), 2.0) + max(0.0, 1.0 - p.y * 22.0) * pow(max(0.0, 1.0 - p.x), 2.0);
             a = rays * 0.9 + exp(-d*d*16.0) * 0.8; col = mix(col, vec3(1.0), exp(-d*d*40.0));
           }
-          else if (vKind < 3.5) {
+          else if (vKind < 3.5 || vKind > 8.5) {
             float x = vUv.x * 0.5 + 0.5;              // 0 at the tail, 1 at the nozzle
             float w = mix(0.05, 0.85, pow(x, 0.7));
-            a = smoothstep(w, 0.0, abs(vUv.y)) * pow(x, 1.6);
+            a = smoothstep(w, 0.0, abs(vUv.y)) * pow(x, 1.6); if (vKind > 8.5) a *= smoothstep(1.0, 0.94, x);
             col = mix(col, vec3(1.0), smoothstep(0.75, 1.0, x) * smoothstep(0.35, 0.0, abs(vUv.y)));
           }
           else if (vKind < 4.5) {
@@ -9895,13 +9899,19 @@ function portalMaterial() {
 /* ---------- placing models ---------- */
 function rotY(x, z, a) { const c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; }
 /* add a model's glows to a batch */
-function lightModel(g, mdl, x, y, z, a, k, glow = 1, now = 0, seed = 0) {
+/* turn a point or direction of a model the way its mesh is turned: pitch, then roll, then heading */
+function hullTurn(a, roll, pitch) {
+  if (!roll && !pitch) return (x, y, z) => { const [u, w] = rotY(x, z, a); return [u, y, w]; };
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+  return (x, y, z) => { const x1 = x * cp - y * sp, y1 = x * sp + y * cp, [u, w] = rotY(x1, y1 * sr + z * cr, a); return [u, y1 * cr - z * sr, w]; };
+}
+function lightModel(g, mdl, x, y, z, a, k, glow = 1, now = 0, seed = 0, turn = hullTurn(a, 0, 0)) {
   for (const [gx, gy, gz, gs, gc, gk, blink, o] of mdl.glows) {
-    const [rx, rz] = rotY(gx, gz, a), wx = x + rx * k, wy = y + gy * k, wz = z + rz * k;
+    const [rx, ry, rz] = turn(gx, gy, gz), wx = x + rx * k, wy = y + ry * k, wz = z + rz * k;
     if (o && o.len) {   // a shaft of light: the fan turns slowly and each shaft swells and fades in its own time
-      const an = o.ang + now * 0.00006, [dx, dz] = rotY(Math.cos(an), Math.sin(an), a), h = o.len * k / 2;
+      const an = o.ang + now * 0.00006, [dx, dy, dz] = turn(Math.cos(an), 0, Math.sin(an)), h = o.len * k / 2;
       const sw = 0.72 + 0.28 * Math.sin(now * 0.0011 + o.ang * 5 + seed);
-      g.add(wx + dx * h, wy, wz + dz * h, gs * k, gc, o.a * sw * glow, gk, 0, [-dx, 0, -dz], h / (gs * k));
+      g.add(wx + dx * h, wy + dy * h, wz + dz * h, gs * k, gc, o.a * sw * glow, gk, 0, [-dx, -dy, -dz], h / (gs * k));
       continue;
     }
     // navigation lights flash briefly, out of step from ship to ship
@@ -9917,15 +9927,16 @@ function place(kind, fid, type, x, y, z, a, k, { glow = 1, engines = 0, roll = 0
   if (spin) mesh.rotation.set(spin[0], spin[1], spin[2]); else mesh.rotation.set(roll, a, pitch, 'YXZ');
   if (spin) return mesh;
   const P = PAL[fid] || PAL.terran;
-  if (glow > 0) lightModel(G3.glow, mdl, x, y, z, a, k, glow, now, seed);
+  const turn = hullTurn(a, roll, pitch); if (glow > 0) lightModel(G3.glow, mdl, x, y, z, a, k, glow, now, seed, turn);
   if (engines > 0) {
+    const [bx, by, bz] = turn(-1, 0, 0);
     const lv = Math.min(3, engines), s1 = clamp(lv - 1, 0, 1), s2 = clamp(lv - 2, 0, 1), dim = Math.min(1, lv);
     for (let i = 0; i < mdl.eng.length; i++) {
-      const [ex, ey, ez, er] = mdl.eng[i], [rx, rz] = rotY(ex, ez, a), wx = x + rx * k, wy = y + ey * k, wz = z + rz * k;
+      const [ex, ey, ez, er] = mdl.eng[i], [rx, ry, rz] = turn(ex, ey, ez), wx = x + rx * k, wy = y + ry * k, wz = z + rz * k;
       const fl = (0.7 + s1 * 0.1) + s1 * 0.2 * Math.sin(now / 65 + i * 1.7 + seed);
-      const back = rotY(-1, 0, a);
       const len = (0.32 + 0.43 * s1) * (1 + s2 * 0.9) * fl * k;
-      G3.glow.add(wx + back[0] * len * 0.9, wy, wz + back[1] * len * 0.9, er * k * (1.8 + 0.8 * s1 + 0.6 * s2), P.glow, (0.6 + 0.35 * s1) * dim, 3, 0, [-back[0], 0, -back[1]], len / Math.max(0.01, er * k * 2.2));
+      const wide = er * k * (1.8 + 0.8 * s1 + 0.6 * s2), half = len * (0.45 + (0.9 + 0.4 * s1 + 0.3 * s2) / 2.2);   // half the trail's length: it starts at the nozzle, not ahead of it
+      G3.glow.add(wx + bx * half * 0.97, wy + by * half * 0.97, wz + bz * half * 0.97, wide, P.glow, (0.6 + 0.35 * s1) * dim, 9, 0, [-bx, -by, -bz], half / Math.max(0.01, wide));
       G3.glow.add(wx, wy, wz, er * k * (2.2 + 1.0 * s1 + 0.8 * s2), P.glow, (0.45 + 0.45 * s1 + 0.1 * s2) * dim, 1);
     }
   }
@@ -12020,11 +12031,11 @@ function g3Art(cv, seed, fid, starType) {
   g.add(sx, 4, sz, sr * 7, col, 0.45, 0); g.add(sx, 4, sz, sr * 16, col, 0.12, 0);
   g.add(sx + cd[0] * sr, 4 + cd[1] * sr * 1.1, sz + cd[2] * sr * 1.1, sr * 9, col, 0.5, 2, 0.3);
   if (fid && FACTIONS[fid] !== undefined || fid === 'remnant') {
-    lightModel(g, mdl, shx, 10, shz, yaw, k);
+    const turn = hullTurn(yaw, 0.12, 0.05), [bx, by, bz] = turn(-1, 0, 0); lightModel(g, mdl, shx, 10, shz, yaw, k, 1, 0, 0, turn);
     const P = PAL[fid] || PAL.terran;
     for (const [ex, ey, ez, er] of mdl.eng) {
-      const [rx, rz] = rotY(ex, ez, yaw), back = rotY(-1, 0, yaw), wx = shx + rx * k, wy = 10 + ey * k, wz = shz + rz * k, len = 0.8 * k;
-      g.add(wx + back[0] * len * 0.9, wy, wz + back[1] * len * 0.9, er * k * 2.6, P.glow, 0.95, 3, 0, [-back[0], 0, -back[1]], len / (er * k * 2.2));
+      const [rx, ry, rz] = turn(ex, ey, ez), wx = shx + rx * k, wy = 10 + ry * k, wz = shz + rz * k, half = 0.83 * k;
+      g.add(wx + bx * half * 0.97, wy + by * half * 0.97, wz + bz * half * 0.97, er * k * 2.6, P.glow, 0.95, 9, 0, [-bx, -by, -bz], half / (er * k * 2.6));
       g.add(wx, wy, wz, er * k * 3.2, P.glow, 0.9, 1);
     }
   }

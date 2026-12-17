@@ -788,7 +788,7 @@ const REMNANT = {
   units: {
     sentinel: { name: 'Sentinel', role: 'war', cost: null, atk: 2, hp: 4, move: 0, cmd: 0, desc: 'Ancient automated guardian.' },
     colossus: { name: 'Colossus', plural: 'Colossi', role: 'war', cost: null, atk: 4, hp: 9, shield: 1, move: 0, cmd: 0, desc: 'A precursor warship that never stopped guarding.' },
-    warmind: { name: 'The Warden', role: 'war', cost: null, atk: 10, hp: 34, shield: 3, move: 0, cmd: 0, first: true, desc: 'The precursor machine-mind, awake at last.' },
+    warmind: { name: 'Argus', role: 'war', cost: null, atk: 10, hp: 34, shield: 3, move: 0, cmd: 0, first: true, desc: 'The precursor machine-mind, awake at last.' },
   },
 };
 
@@ -1521,7 +1521,7 @@ const SCENARIOS = {
   },
   awakening: {
     id: 'awakening', plate: 'VII', grand: true, name: 'The Awakening', tag: 'Grand · four powers · machines wake',
-    desc: 'The precursor machines are waking up. Their strongholds send warbands after the strongest powers, and in round 26 the Warden itself wakes.',
+    desc: 'The precursor machines are waking up. Their strongholds send warbands after the strongest powers, and in round 26 Argus, the mind behind them, wakes too.',
     map: { count: 34, shape: 'disc', w: 1160, h: 800, extra: 0.42, guards: 0.08, anom: 0.32 },
     rules: { vp: 160, turnLimit: 90, deep: true },
     firstWave: 10, waveEvery: 4, wardenRound: 26, silenceVP: 12,
@@ -1548,14 +1548,14 @@ const SCENARIOS = {
         for (const u of dead) if (u.fid === 'remnant') { n += this.bounty[u.type] || 0; if (u.type === 'warmind') warden = true; }
         n = Math.floor(n * share);
         if (n) addRenown(st, fid, n, `The ${FACTIONS[fid].short} earns ${n} renown destroying precursor machines.`, rep.sys);
-        if (warden) emit('event', { kind: 'warden', title: 'The Warden falls', text: `The ${FACTIONS[fid].short} has destroyed the Warden. The machines go quiet. +${n} renown.`, sys: rep.sys, fid });
+        if (warden) emit('event', { kind: 'warden', title: 'Argus falls', text: `The ${FACTIONS[fid].short} has destroyed Argus. The machines go quiet. +${n} renown.`, sys: rep.sys, fid });
       };
       if (rep.def === 'remnant') pay(rep.att, deadD, 1);
       if (rep.att === 'remnant') pay(rep.def, deadA, 0.5);   // beating off a warband pays half: the hunted should not grow fat on the hunters
     },
     aiValue(st, fid, s) { return s.stronghold && !s.silenced ? 10 : 0; },
     hudNote(st) {
-      if (st.vars.wardenWoke && st.ships.some(x => x.fid === 'remnant' && x.type === 'warmind')) return { label: 'The Warden', value: 'awake', alert: true };
+      if (st.vars.wardenWoke && st.ships.some(x => x.fid === 'remnant' && x.type === 'warmind')) return { label: 'Argus', value: 'awake', alert: true };
       const r = st.round, f = this.firstWave, n = r < f ? f - r : (this.waveEvery - ((r - f) % this.waveEvery)) % this.waveEvery;
       if (!st.systems.some(s => s.stronghold && !s.silenced) && r >= this.wardenRound) return null;
       return { label: 'Warbands in', value: n === 0 ? 'now' : String(n), alert: n <= 1 };
@@ -1566,7 +1566,7 @@ const SCENARIOS = {
         : `<b>Precursor stronghold.</b> From round ${this.firstWave}, every ${this.waveEvery} rounds it sends a warband after one of the strongest powers. Claim it to silence it for ${this.silenceVP} renown.`;
     },
     tip: 'Warbands hunt <b>the strongest powers</b>: one band each for the top three. Whoever trails the field is left alone, every machine you destroy is worth renown, and a silenced stronghold pays well.',
-    brief: 'From round 10 the precursor strongholds send warbands after the strongest powers, and in round 26 the Warden wakes and hunts the leader. Destroying machines earns renown (half when they attacked you), silencing a stronghold earns 12. Reach 160 renown first.',
+    brief: 'From round 10 the precursor strongholds send warbands after the strongest powers, and in round 26 Argus, the mind behind them, wakes and hunts the leader. Destroying machines earns renown (half when they attacked you), silencing a stronghold earns 12. Reach 160 renown first.',
   },
 };
 
@@ -1696,8 +1696,8 @@ function awakeningRound(st, sc) {
       const tgt = huntTarget(st, home.id);
       const band = [spawnShip(st, 'remnant', 'warmind', home.id), spawnShip(st, 'remnant', 'colossus', home.id), spawnShip(st, 'remnant', 'sentinel', home.id), spawnShip(st, 'remnant', 'sentinel', home.id)];
       for (const sh of band) sh.wb = tgt;
-      log(st, null, `The Warden wakes at ${home.name}.`, home.id);
-      emit('event', { kind: 'warden', title: 'The Warden wakes', text: `At ${home.name} the precursor machine-mind opens its eye and turns toward the ${FACTIONS[leader(st)].short}. Hunting it down is worth ${sc.bounty.warmind} renown, half that if it dies attacking you.`, sys: home.id });
+      log(st, null, `Argus wakes at ${home.name}.`, home.id);
+      emit('event', { kind: 'warden', title: 'Argus wakes', text: `At ${home.name} the precursor machine-mind opens its eye and turns toward the ${FACTIONS[leader(st)].short}. Hunting it down is worth ${sc.bounty.warmind} renown, half that if it dies attacking you.`, sys: home.id });
     }
   }
 }
@@ -3959,7 +3959,7 @@ const SHIP_LEN = {
   mote: 9, prism: 12, warden: 14, seraph: 18,
   mothership: 27, skiff: 11, claimjumper: 12, corsair: 12, breaker: 16,
   sentinel: 12, colossus: 24,
-  dreadnought: 38, broodmother: 38, archon: 31, juggernaut: 36, warmind: 34,
+  dreadnought: 38, broodmother: 38, archon: 31, juggernaut: 36, warmind: 46,
 };
 /* engine (or glow) points in unit space, used for the "ready to move" flame */
 const SHIP_ENG = {
@@ -4284,15 +4284,15 @@ const SHIP_ART = {
     fillP(c, [[-0.4, -0.08], [-0.5, -0.03], [-0.5, 0.03], [-0.4, 0.08], [-0.64, 0.14], [-0.64, -0.14]], p.hull, 0.02);
     void ST;
   },
+/* seen face on, as it always looks at you */
   warmind(c, p) {
-    for (let i = 0; i < 6; i++) { c.save(); c.rotate(i / 6 * TAU + Math.PI / 6); fillP(c, [[0.62, -0.13], [1.02, -0.04], [1.02, 0.04], [0.62, 0.13]], p.hull2, 0.03); c.restore(); }
-    const hex = r => Array.from({ length: 6 }, (_, i) => [Math.cos(i / 6 * TAU) * r, Math.sin(i / 6 * TAU) * r * 0.86]);
-    hullP(c, p, hex(0.82), 0.72);
-    fillP(c, hex(0.64), p.hull2, 0.03);
-    fillP(c, hex(0.5), p.dark, 0.03);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; seg(c, [[Math.cos(a) * 0.5, Math.sin(a) * 0.43], [Math.cos(a) * 0.82, Math.sin(a) * 0.7]], rgba(INK, 0.6), 0.025); dot(c, Math.cos(a + 0.52) * 0.72, Math.sin(a + 0.52) * 0.62, 0.035, p.acc); }
-    c.beginPath(); c.arc(0, 0, 0.4, 0, TAU); c.strokeStyle = rgba(p.acc, 0.75); c.lineWidth = 0.03; c.setLineDash([0.08, 0.05]); c.stroke(); c.setLineDash([]);
-    glow(c, 0, 0, 0.55, p.glow, 0.95); dot(c, 0, 0, 0.22, p.acc); ell(c, 0.03, 0, 0.06, 0.15); c.fillStyle = INK; c.fill(); dot(c, -0.06, -0.08, 0.04, '#ffffff');
+    for (const [a, L] of [[-Math.PI / 2, 1], [Math.PI / 2, 1], [0, 0.98], [Math.PI, 0.98]]) { c.save(); c.rotate(a); fillP(c, [[0.5, -0.07], [L, -0.03], [L, 0.03], [0.5, 0.07]], p.hull2, 0.03); c.restore(); }
+    const ring = (r, w, col) => { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.strokeStyle = INK; c.lineWidth = w + 0.05; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+    ring(0.8, 0.13, p.hull); ring(0.8, 0.02, p.acc); for (let i = 0; i < 6; i++) { c.save(); c.rotate(i / 6 * TAU); c.fillStyle = p.hull; c.fillRect(0.68, -0.06, 0.24, 0.12); c.fillStyle = p.acc; c.fillRect(0.72, -0.015, 0.16, 0.03); c.restore(); }
+    ring(0.57, 0.05, p.hull2); dot(c, 0, 0, 0.48, '#04090c'); c.beginPath(); c.arc(0, 0, 0.48, 0, TAU); c.strokeStyle = p.acc; c.lineWidth = 0.025; c.stroke();
+    glow(c, 0, 0, 0.5, p.glow, 0.55); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; seg(c, [[Math.cos(a) * 0.15, Math.sin(a) * 0.15], [Math.cos(a) * 0.29, Math.sin(a) * 0.29]], i % 3 ? '#1fa9d2' : p.acc, 0.02); }
+    for (let i = 0; i < 6; i++) { c.save(); c.rotate(i / 6 * TAU + 0.35); fillP(c, [[0.5, -0.25], [0.5, 0.25], [0.2, 0.1]], i % 2 ? p.hull : p.hull2, 0.025); c.restore(); }
+    ell(c, 0, 0, 0.035, 0.15); c.fillStyle = '#e9fbff'; c.fill();
   },
 };
 
@@ -4877,6 +4877,7 @@ const MAW_SFX = {
    The shot is a power station letting go: a snap, a discharge and a thump. What follows is darker, a throbbing beam,
    aftershocks and a long low tail. Each half has its own overdrive, hall and limiter. Curves are [seconds, value]. */
 const LANCE_ROOM = { shot: { sat: 6, lift: 4, hall: 1.6, send: 0.3, trim: 0.27 }, tail: { sat: 4, lift: 6, hall: 3.6, send: 0.5, trim: 0.21 },
+  gaze: { sat: 2.4, lift: 4, hall: 2.6, send: 0.36, trim: 0.28 }, leaf: { sat: 1.8, lift: 3, hall: 1.3, send: 0.24, trim: 0.28 },
   ray: { sat: 1.6, lift: 2, hall: 1.1, send: 0.28, trim: 0.2 } };
 function lanceRoom(a, key) {
   const Q = SFX.lance && SFX.lance.a === a ? SFX.lance : (SFX.lance = { a }); if (Q[key]) return Q[key];
@@ -5086,6 +5087,50 @@ const GUN_SFX = {
     lanceVoice(a, G, { f: [[0, 98 * p], [0.34, 58]], g: [[0, 0.0001], [0.008, 0.187], [0.42, 0.0001]], bus: 'clean' });
   },
 };
+/* Argus. Stone and bronze that have not moved for an age, then something behind them that does not breathe. The charge
+   is all weight and ends in silence; the stare is one cold pressed note; what it does to a ship is thousands of small dry
+   pieces letting go. Only ever recorded ahead. */
+const GAZE_SFX = (() => {
+  const clunk = (a, G, at, v, p = 1) => { lanceVoice(a, G, { f: [[0, 104 * p], [0.16, 40 * p]], g: [[0, 0.0001], [0.01, 0.42 * v], [0.34, 0.0001]], bus: 'clean', at }); lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 760 * p], [0.12, 230 * p]], q: 1.1, g: [[0, 0.0001], [0.011, 2.6 * v], [0.15, 0.0001]], at }); };
+  /* leaves of hull sliding over one another, like shale: every piece swells and fades and overlaps its neighbours, so that none is ever heard as a click */
+  const leaves = (a, G, n, t0, t1, pow, vol) => { for (let i = 0; i < n; i++) { const f = 260 * Math.pow(5.5, Math.random()), p = Math.pow((i + Math.random()) / n, pow), w = 0.03 + Math.random() * 0.05; lanceVoice(a, G, { w: i % 4 ? 'brown' : 'white', ft: 'bandpass', lp: [[0, f], [w * 3, f * 0.6]], q: 1.6 + Math.random() * 1.4, g: [[0, 0.0001], [w, vol * (i % 4 ? 2.1 : 0.3) * (0.45 + 0.55 * Math.random()) * (1 - 0.85 * Math.pow(p, 1.5))], [w * 2 + 0.1 + Math.random() * 0.16, 0.0001]], at: t0 + p * (t1 - t0) }); } };
+  return {
+    /* shutters grind to, one after another; the rings gather speed; then nothing */
+    gazeCharge(a, k) {
+      const G = lanceRoom(a, 'gaze'), up = (v, m = 0.22) => [[0, 0.0001], [k * 0.35, v * m], [k * 0.88, v], [k * 0.94, 0.0001]];
+      lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 340], [k * 0.4, 190]], q: 1.3, g: [[0, 0.0001], [0.05, 1.5], [k * 0.36, 0.9], [k * 0.42, 0.0001]], tr: [17, 9, 0.9] });
+      for (const [t, v] of [[0.1, 0.5], [0.24, 0.6], [0.4, 0.85]]) clunk(a, G, t * k, v, 1.1 - t * 0.4);
+      lanceVoice(a, G, { w: 'sawtooth', f: [[0, 31], [k, 66]], d: [-12, 0, 9, 14], lp: [[0, 130], [k * 0.9, 820]], g: up(0.34), tr: [4, 25, 0.75] });
+      lanceVoice(a, G, { w: 'brown', lp: [[0, 120], [k * 0.9, 700]], g: up(0.95), tr: [4, 25, 0.6] }); lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 240], [k * 0.9, 1700]], q: 0.8, g: up(0.2, 0.1) });
+    },
+    /* the shutters thrown open, and the stare */
+    gaze(a) {
+      const G = lanceRoom(a, 'gaze'), held = (v, rise) => [[0, 0.0001], [rise, v], [1.0, v * 0.75], [1.5, v * 0.4], [1.95, 0.0001]];
+      lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 1900], [0.1, 700]], q: 0.5, g: [[0, 0.0001], [0.009, 1.5], [0.1, 0.0001]] }); clunk(a, G, 0, 1.1, 0.9);
+      lanceVoice(a, G, { f: [[0, 112], [0.3, 41], [1.3, 30]], g: [[0, 0.0001], [0.008, 0.66], [0.6, 0.26], [1.4, 0.0001]], bus: 'clean' });
+      lanceVoice(a, G, { w: 'sawtooth', f: [[0, 52], [0.1, 49], [1.9, 47]], d: [-1200, -11, 0, 8, 706], lp: [[0, 300], [0.12, 1700], [1.9, 520]], g: held(0.34, 0.07), tr: [46, 41, 0.55] });
+      lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 420], [0.12, 1150], [1.9, 400]], q: 0.8, g: held(1.9, 0.06), tr: [46, 41, 0.75] });
+      for (const t of [0.12, 0.36]) lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 700], [0.13, 2300], [0.26, 800]], q: 1.2, g: [[0, 0.0001], [0.12, 0.3], [0.27, 0.0001]], at: t });   // measuring
+    },
+    gazeUnmake(a, k) {
+      const G = lanceRoom(a, 'leaf'); leaves(a, G, 220, 0, k + 0.2, 1, 1.1); lanceVoice(a, G, { w: 'brown', lp: [[0, 620], [k, 260]], g: [[0, 0.0001], [0.08, 1.3], [k * 0.8, 1.1], [k + 0.3, 0.0001]], tr: [15, 31, 0.9] });
+      lanceVoice(a, G, { w: 'white', lp: [[0, 130], [k, 1500]], g: [[0, 0.0004], [k * 0.5, 0.06], [k * 0.96, 0.5], [k, 0.0001]] }); lanceVoice(a, G, { f: [[0, 60], [k, 34]], g: [[0, 0.0001], [0.1, 0.3], [k, 0.34], [k + 0.35, 0.0001]], bus: 'clean' });
+    },
+    gazeStrip(a) { const G = lanceRoom(a, 'leaf'); clunk(a, G, 0, 0.8); leaves(a, G, 70, 0, 0.8, 1.4, 1.3); lanceVoice(a, G, { w: 'brown', lp: [[0, 900], [0.6, 190]], g: [[0, 0.0001], [0.012, 1.9], [0.65, 0.0001]], tr: [27, 13, 0.8] }); },
+    gazeShut(a) { const G = lanceRoom(a, 'gaze'); lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 230], [0.2, 420]], q: 1.2, g: [[0, 0.0001], [0.04, 0.7], [0.2, 0.0001]], tr: [12, 22, 0.9] }); clunk(a, G, 0.2, 0.62, 0.85); },
+    /* its rings lose their time */
+    gazeFall(a, k) {
+      const G = lanceRoom(a, 'gaze'), n = k * 0.88, up = v => [[0, 0.0001], [n * 0.15, v * 0.5], [n * 0.9, v], [n, 0.0001]];
+      lanceVoice(a, G, { w: 'sawtooth', f: [[0, 47], [n * 0.5, 72], [n, 128]], d: [-40, -9, 0, 21, 63], lp: [[0, 380], [n, 1500]], g: up(0.34), tr: [6, 37, 0.95] }); lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 260], [n, 900]], q: 0.9, g: up(1.9), tr: [7, 33, 0.9] });
+      for (let i = 0; i < 9; i++) clunk(a, G, n * Math.pow(i / 9, 0.7) + Math.random() * 0.05, 0.4 + i * 0.05, 0.8 + Math.random() * 0.5); clunk(a, G, n, 1, 0.7);
+    },
+    gazeDeath(a) {
+      const G = lanceRoom(a, 'gaze'); lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 1900], [0.16, 600]], q: 0.5, g: [[0, 0.0001], [0.012, 1.3], [0.2, 0.0001]] });
+      lanceVoice(a, G, { f: [[0, 92], [0.4, 36], [2.2, 24]], g: [[0, 0.0001], [0.008, 0.85], [0.8, 0.4], [2.4, 0.0001]], bus: 'clean' }); lanceVoice(a, G, { w: 'brown', lp: [[0, 3400], [0.5, 760], [3, 80]], g: [[0, 0.0001], [0.012, 3.2], [0.6, 1.4], [3.1, 0.0001]], tr: [12, 4, 0.5] });
+      lanceVoice(a, G, { w: 'sawtooth', f: [[0, 98], [2.6, 23]], d: [-15, 0, 12, 698], lp: [[0, 1100], [2.6, 90]], g: [[0, 0.0001], [0.05, 0.3], [2.7, 0.0001]], tr: [31, 5, 0.8] }); leaves(a, G, 230, 0.1, 2.9, 1.5, 1.1);
+    },
+  };
+})();
 /* ---------- recordings ----------
    No big sound is ever built while you listen: dozens of voices and a long echo are too much for a phone that is also
    drawing a battle, and it drops pieces, which you hear as pops. Each one is rendered ahead, quietly, in the background,
@@ -5100,10 +5145,11 @@ const RECIPE = {
   dawnCharge: { set: 'organ', ks: [1.2, 0.62], join: true, secs: ORGAN.dawnCharge.secs }, dawn: { set: 'organ', takes: 2, secs: ORGAN.dawn.secs }, dawnHit: { set: 'organ', takes: 2, secs: ORGAN.dawnHit.secs }, dawnWard: { set: 'organ', takes: 3, secs: ORGAN.dawnWard.secs },
   dawnFall: { set: 'organ', ks: [1.15], join: true, secs: ORGAN.dawnFall.secs }, dawnNova: { set: 'organ', secs: ORGAN.dawnNova.secs },
   swarmSwell: { set: 'brood', ks: [0.88, 0.51], join: true, secs: k => k + 1.6 }, swarmLaunch: { set: 'brood', ks: [1.62, 0.94], secs: k => k + 1.9 }, swarmBite: { set: 'brood', takes: 2, secs: () => 2.2 }, broodDeath: { set: 'brood', secs: () => 3.8 },
+  gazeCharge: { set: 'gaze', ks: [1.2, 0.7], join: true, secs: k => k + 2.2 }, gaze: { set: 'gaze', secs: () => 4.2 }, gazeUnmake: { set: 'gaze', ks: [1.08, 0.63], secs: k => k + 1.5 }, gazeStrip: { set: 'gaze', takes: 2, secs: () => 2 }, gazeShut: { set: 'gaze', secs: () => 2.2 }, gazeFall: { set: 'gaze', ks: [1.75], join: true, secs: k => k + 2.2 }, gazeDeath: { set: 'gaze', secs: () => 5 },
   novaRise: { set: 'nova', secs: () => 1.8 }, nova: { set: 'nova', secs: () => 2.6 }, forge: { set: 'nova', secs: () => 1.4 },
 };
 /* stand-ins for the few seconds before a set is ready: plain sounds of a handful of parts ('' for none) */
-const STAND_IN = { grapple: 'hit', mawHook: 'hit', mawBite: 'boom', chomp: 'hit', swallow: 'boom', lanceTail: '', swarmLaunch: 'hit', swarmBite: 'hit', broodDeath: 'boom', swarmSwell: '', railFire: '', missileFire: '', sporeFire: '', eyeFire: '' };
+const STAND_IN = { grapple: 'hit', mawHook: 'hit', mawBite: 'boom', chomp: 'hit', swallow: 'boom', lanceTail: '', swarmLaunch: 'hit', swarmBite: 'hit', broodDeath: 'boom', swarmSwell: '', gazeCharge: '', gaze: 'boom', gazeUnmake: 'hit', gazeStrip: 'hit', gazeShut: '', gazeFall: '', gazeDeath: 'boom', railFire: '', missileFire: '', sporeFire: '', eyeFire: '' };
 /* a context that says what time it is and where sound should go; with recording set, the full echo is built */
 const soundDesk = (a, now, out, recording) => new Proxy(a, { get(o, p) { if (p === 'currentTime') return now(); if (p === 'destination') return out; if (p === 'recording') return recording; const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; } });
 /* record a whole set in one pass, one sound after another with room for each echo to die, then cut it up */
@@ -5133,8 +5179,8 @@ function recordSet(set, rate) {
 function recordNext(st, need) {
   if (!UI.prefs.sound || !st || !st.ships || SFX.rec && SFX.rec.job || typeof AudioBuffer !== 'function') return;
   if (!SFX.rate || SFX.ctx) SFX.rate = SFX.ctx ? SFX.ctx.sampleRate : (() => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), r = a.sampleRate; a.close(); return r; } catch (e) { return 0; } })();
-  if (!SFX.rate) return; const sets = SFX.rec && SFX.rec.rate === SFX.rate ? SFX.rec.sets : {}, has = t => st.ships.some(s => s.type === t), can = t => has(t) || Object.keys(st.factions).some(f => hasTech(st, f, t)), big = [['lance', 'dreadnought'], ['maw', 'juggernaut'], ['organ', 'archon'], ['brood', 'broodmother']];
-  const want = (need || ['all', 'guns', ...big.filter(x => has(x[1])).map(x => x[0]), ...(st.factions.lumen ? ['rays'] : []), ...big.filter(x => can(x[1])).map(x => x[0]), 'nova']).find(x => !sets[x]); if (want) recordSet(want, SFX.rate);
+  if (!SFX.rate) return; const sets = SFX.rec && SFX.rec.rate === SFX.rate ? SFX.rec.sets : {}, has = t => st.ships.some(s => s.type === t), can = t => has(t) || Object.keys(st.factions).some(f => hasTech(st, f, t)), big = [['lance', 'dreadnought'], ['maw', 'juggernaut'], ['organ', 'archon'], ['brood', 'broodmother']], woken = st.scenario === 'awakening' && st.round >= 18;   // the Warden is known about before it is seen
+  const want = (need || ['all', 'guns', ...big.filter(x => has(x[1])).map(x => x[0]), ...(has('warmind') || woken ? ['gaze'] : []), ...(st.factions.lumen ? ['rays'] : []), ...big.filter(x => can(x[1])).map(x => x[0]), 'nova']).find(x => !sets[x]); if (want) recordSet(want, SFX.rate);
 }
 /* where big sounds go. A phone's speaker can't play the deepest bass and crackles trying, so phones are spared it */
 function bigOut(a) {
@@ -5144,7 +5190,7 @@ function bigOut(a) {
 }
 /* the four flagships, brought to one loudness: a level for each, in decibels, and on phones a lift to the part of the sound
    their speakers can play. Lifting the bass as well would only make them crackle */
-const LEVEL = { lance: [3.8, 1.7], maw: [-2.4, 0], organ: [0, 5.2], brood: [0, 0] };
+const LEVEL = { lance: [3.8, 1.7], maw: [-2.4, 0], gaze: [2, 4], organ: [0, 5.2], brood: [0, 0] };
 function levelOut(a, set) {
   const out = bigOut(a), L = LEVEL[set]; if (!L) return out;
   if (!SFX.level || SFX.level.a !== a) SFX.level = { a }; const Q = SFX.level; if (Q[set]) return Q[set];
@@ -5185,6 +5231,7 @@ function sfxSynth(a, name, k = 1) {
       case 'lanceTail': lanceTailSfx(a); break;
       case 'dawnCharge': case 'dawn': case 'dawnHit': case 'dawnWard': case 'dawnFall': case 'dawnNova': organSfx(a, name, k); break;
       case 'wardenBeam': case 'seraphBeam': RAY_SFX[name](a); break;
+      case 'gazeCharge': case 'gaze': case 'gazeUnmake': case 'gazeStrip': case 'gazeShut': case 'gazeFall': case 'gazeDeath': GAZE_SFX[name](a, k); break;
       case 'railFire': case 'missileFire': case 'sporeFire': case 'eyeFire': GUN_SFX[name](a); break;
       case 'swarmSwell': case 'swarmLaunch': case 'swarmBite': case 'broodDeath': BROOD_SFX[name](a, k); break;
       case 'event': [660, 880, 1320].forEach((f, i) => tone(a, f, 0.7, { vol: 0.03, at: i * 0.09 })); break;
@@ -6783,8 +6830,8 @@ async function showBattleOnMap(rep) {
   if (B.big) { G3.hush = 1; if (G3.novaLight) G3.novaLight.intensity = 0; }
   hud.remove(); UI.battle = null; UI.dirty = true;
 }
-function drawArt(cv, seed, fid, starType) {
-  if (G3.ok) { try { g3Art(cv, seed, fid, starType); return; } catch (e) { console.error(e); } }
+function drawArt(cv, seed, fid, starType, ship) {
+  if (G3.ok) { try { g3Art(cv, seed, fid, starType, ship); return; } catch (e) { console.error(e); } }
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -6817,7 +6864,7 @@ async function showAnomaly(ev) {
   requestAnimationFrame(() => { const cv = $('#modal .ev-art'); if (cv) drawArt(cv, ev.sys * 31 + ev.id.length * 7, ev.fid, s.star); });
   await p;
 }
-const EVENT_EYEBROW = { vault: 'Precursor Vault', wonder: 'Wonder complete', razed: 'Wonder lost', nova: 'Stellar collapse', warden: 'The Warden', silenced: 'Stronghold silenced' };
+const EVENT_EYEBROW = { vault: 'Precursor Vault', wonder: 'Wonder complete', razed: 'Wonder lost', nova: 'Stellar collapse', warden: 'Precursor machine-mind', silenced: 'Stronghold silenced' };
 async function showEvent(d) {
   const st = UI.st; if (!st) return;
   const s = d.sys != null ? st.systems[d.sys] : null;
@@ -6831,7 +6878,7 @@ async function showEvent(d) {
     <h1 class="m-title${d.fid ? ' f-' + d.fid : ''}">${esc(d.title)}</h1>
     <p class="flavour">${esc(d.text)}</p>
     <div class="m-actions"><button class="btn primary" data-m="close">Continue</button></div>`, { blocking: true, kind: 'event' });
-  requestAnimationFrame(() => { const cv = $('#modal .ev-art'); if (cv) drawArt(cv, (d.sys || 0) * 29 + d.kind.length * 11, fid, s ? s.star : 'relic'); });
+  requestAnimationFrame(() => { const cv = $('#modal .ev-art'); if (cv) drawArt(cv, (d.sys || 0) * 29 + d.kind.length * 11, fid, s ? s.star : 'relic', d.kind === 'warden' && !d.fid ? 'warmind' : null); });
   await p;
 }
 async function showEliminated(d) {
@@ -6886,7 +6933,7 @@ const GAL_SKY = { terran: ['#5b8fe6', 0.5], vrass: ['#e0385c', 0.92], lumen: ['#
 const GAL_PLANET = { terran: 'yellow', vrass: 'nebula', lumen: 'blue', korr: 'red', remnant: 'relic' }, GAL_FIDS = ['terran', 'vrass', 'lumen', 'korr', 'remnant'];
 /* where the precursor machines are met, and what beating them is worth */
 const GAL_FOUND = { sentinel: ['Guards lonely systems in most scenarios', '3 renown and salvage, if you attack'], colossus: ['The Precursor Gate, sealed vaults and strongholds', '3 renown and salvage, if you attack'], warmind: ['The Awakening, once round 26 comes', '20 renown, or half if it attacked you'] };
-const GAL_SET = { sentinel: 'guns', colossus: 'guns', warmind: 'guns', dreadnought: 'lance', juggernaut: 'maw', archon: 'organ', broodmother: 'brood', warden: 'rays', seraph: 'rays' };   // which recordings a ship needs before it opens fire
+const GAL_SET = { sentinel: 'guns', colossus: 'guns', warmind: 'gaze', dreadnought: 'lance', juggernaut: 'maw', archon: 'organ', broodmother: 'brood', warden: 'rays', seraph: 'rays' };   // which recordings a ship needs before it opens fire
 const GAL_HINT = { scout: 'Scout', colony: 'Colony ship', war: 'Warship' };
 /* the same measure the rival commanders use to judge a fleet */
 const galPower = d => d.atk * 1.2 + d.hp * 0.6 + (d.shield || 0) * 1.8 + (d.first ? d.atk * 0.5 : 0);
@@ -6916,7 +6963,7 @@ function galShip(i) {
 }
 /* the next firing run: a battle the engine never fought, against something that stands still for it */
 function galPlan(g) {
-  const { d, L, fid, type } = g, old = fid === 'remnant', foe = old ? 'korr' : 'remnant', tt = old ? { sentinel: 'corsair', colossus: 'breaker', warmind: 'mothership' }[type] : L >= 27 ? 'colossus' : 'sentinel', LT = g.LT = shipLen3(tt), n = d.flagship ? 2 : 3, h = Math.max(1, Math.round(d.atk * HIT)), id = 900001 + 2 * g.seq++, ab = d.shield || 0;
+  const { d, L, fid, type } = g, old = fid === 'remnant', foe = old ? 'korr' : 'remnant', tt = old ? { sentinel: 'corsair', colossus: 'breaker', warmind: 'mothership' }[type] : L >= 27 ? 'colossus' : 'sentinel', LT = g.LT = shipLen3(tt), n = d.flagship || type === 'warmind' ? 2 : 3, h = Math.max(1, Math.round(d.atk * HIT)), id = 900001 + 2 * g.seq++, ab = d.shield || 0;
   const round = r => ({ r, aHits: h, dHits: 99, Aabs: ab, Dabs: 0, Admg: [], Ddmg: [[id + 1, h]], Akill: [], Dkill: [] });
   g.sep = L + LT + clamp(L * 1.3, 18, 42);
   const B = g.B = battleBegin({ sys: 0, stage: g.sep, att: fid, def: foe, A: [{ id, type, fid, hp: d.hp, max: d.hp }], D: [{ id: id + 1, type: tt, fid: foe, hp: h * n, max: h * n }], rounds: Array.from({ length: n }, (_, r) => round(r + 1)) });
@@ -6931,7 +6978,7 @@ function galReady(g) {
 const galLap = g => 2700 + g.L * 72, GAL_IN = 1000, GAL_JOB = 5200;
 function galStep(dt) {
   const g = UI.gal; if (!G3.ok) return; g.n++; g.dt = dt; g.clock += dt; g.t += dt;
-  if (!(g.n % 20)) recordNext(UI.st, ['all', 'guns', ...(g.fid === 'lumen' ? ['rays'] : []), ...galFleet(g.fid).filter(x => x.d.flagship).map(x => GAL_SET[x.type])]);
+  if (!(g.n % 20)) recordNext(UI.st, ['all', 'guns', ...(g.fid === 'lumen' ? ['rays'] : []), ...galFleet(g.fid).filter(x => x.d.flagship || x.type === 'warmind').map(x => GAL_SET[x.type])]);
   if (g.phase === 'fly' && g.t >= galLap(g) + (g.first ? GAL_IN : 0)) {
     if (g.d.atk <= 0) { g.phase = 'job'; g.t = 0; g.job = { n: 0 }; } else if (galReady(g)) { g.phase = 'fight'; g.t = 0; } else g.wait += dt;
   } else if (g.phase === 'fight') { g.B.e += dt; if (g.B.e >= g.B.endT) { const f = UI.prefs.fast; UI.prefs.fast = false; try { galPlan(g); } finally { UI.prefs.fast = f; } g.phase = 'fly'; g.t = 0; g.first = false; sfx('move'); } }
@@ -6967,8 +7014,9 @@ function galRect(g) {
 /* drawn in place of the chart */
 function galScene(t, now) {
   // places far behind the ship, measured from the middle of its part of the screen: -1 to 1 spans it
-  const g = UI.gal, col = FCOL(g.fid), F = g.far, M = Math.max(F.w, F.h), far = (a, b) => [0, 1, 2].map(i => F.o[i] + F.r[i] * a * F.w + F.u[i] * b * F.h), P = g.pose, [sky, amt] = GAL_SKY[g.fid], c = new THREE.Color(sky); G3.bg.material.uniforms.uTint.value.set(c.r, c.g, c.b, amt);
-  for (const [a, b, r, al, s] of [[-0.8, 0.4, 0.95, 0.15, 1], [0.8, -0.5, 1.1, 0.13, 2.4], [1.1, 0.8, 0.8, 0.1, 5.2], [-0.5, -0.9, 0.9, 0.09, 0.4]]) { const p = far(a, b); G3.glow.add(p[0], p[1], p[2], r * M, col, al, 6, s + t * 0.008); }
+  const g = UI.gal, col = FCOL(g.fid), F = g.far, M = Math.max(F.w, F.h), far = (a, b) => [0, 1, 2].map(i => F.o[i] + F.r[i] * a * F.w + F.u[i] * b * F.h), P = g.pose, [sky, amt] = GAL_SKY[g.fid], c = new THREE.Color(sky), dim = g.phase === 'fight' ? 0.3 + 0.7 * (G3.hush ?? 1) : 1;   // the light fails round a charging flagship
+  G3.bg.material.uniforms.uTint.value.set(c.r * dim, c.g * dim, c.b * dim, amt);
+  for (const [a, b, r, al, s] of [[-0.8, 0.4, 0.95, 0.15, 1], [0.8, -0.5, 1.1, 0.13, 2.4], [1.1, 0.8, 0.8, 0.1, 5.2], [-0.5, -0.9, 0.9, 0.09, 0.4]]) { const p = far(a, b); G3.glow.add(p[0], p[1], p[2], r * M, col, al * dim, 6, s + t * 0.008); }
   galPlanet(g, t, far);
   if (g.phase === 'fight') { g3Battle(g.B, t, now); G3.ov.battle = []; return; }
   if (G3.novaLight) G3.novaLight.intensity = 0; G3.hush = 1;
@@ -8901,21 +8949,40 @@ const SHIP3D = {
     m.glow(0.36, 0.25, 0, 0.32, p.glow, 1);
     m.engine(-1.0, 0, -0.12, 0.05).engine(-1.0, 0, 0.12, 0.05);
   },
-  warmind(m, p) {
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6;
-      m.add(slabG([[0.62, -0.13], [1.02, -0.04], [1.02, 0.04], [0.62, 0.13]], 0.06, 0.06, 0.6), [p.hull2, p.dark], { r: [0, -a, 0] });
-      /* a monolith standing off each spoke */
-      m.add(boxG(0.09, 0.42, 0.16), [p.hull, p.hull2], { p: [Math.cos(a) * 1.16, 0.12, -Math.sin(a) * 1.16], r: [0, a, 0] });
-      m.add(boxG(0.095, 0.3, 0.02), p.acc, { p: [Math.cos(a) * 1.16, 0.14, -Math.sin(a) * 1.16], r: [0, a, 0], e: 0.6, role: 'trim' }); }
-    m.add(hexG(0.82, 0.24), [p.hull, p.hull2], { s: [1, 1, 0.86], flat: true });
-    m.add(hexG(0.66, 0.08), p.hull2, { p: [0, 0.14, 0], s: [1, 1, 0.86], flat: true });
-    m.add(hexG(0.52, 0.06), [p.hull, p.hull2], { p: [0, 0.2, 0], s: [1, 1, 0.86], flat: true });
-    m.add(hexG(0.38, 0.05), p.dark, { p: [0, 0.24, 0], s: [1, 1, 0.86] });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.52; m.add(sphG(6, 4), p.acc, { p: [Math.cos(a) * 0.72, 0.13, Math.sin(a) * 0.62], s: [0.035, 0.035, 0.035], e: 0.8, role: 'lamp' }); }
-    for (const [rr, y] of [[0.42, 0.26], [0.32, 0.27]]) m.add(new THREE.TorusGeometry(rr, 0.012, 4, 40), p.acc, { p: [0, y, 0], r: [Math.PI / 2, 0, 0], e: 0.6, role: 'lamp' });
-    m.add(sphG(18, 12), p.acc, { p: [0, 0.28, 0], s: [0.22, 0.12, 0.22], e: 0.8, role: 'lamp' });
-    m.add(sphG(10, 6), INK, { p: [0.05, 0.36, 0], s: [0.06, 0.04, 0.14] });
-    m.glow(0, 0.32, 0, 0.6, p.glow, 1);
+/* Argus: one enormous eye. Black glass with a burning slit, behind six bronze shutters, with two heavy rings turning
+     about it and a long nerve of stacked plates trailing behind. Everything that moves is a numbered part (see the hull
+     shader): 12 the outer ring, 13 the inner, 14 to 19 the shutters, 20 the eye itself. It is built lying on its back,
+     looking up, and stood upright at the end. */
+  warmind(M, p) {
+    const m = new MB(p), T = TAU, ring = (col, r0, r1, a0, a1, h, n, o = {}) => { for (let i = 0; i < n; i++) { const w = (a1 - a0) / n, t = Math.tan(w / 2) * 1.01; m.add(slabG([[r0, -t * r0], [r1, -t * r1], [r1, t * r1], [r0, t * r0]], h / 2, h / 2, 0.9), col, { r: [0, -(a0 + w * (i + 0.5)), 0], ...o }); } };
+    // the socket and the nerve
+    m.add(hexG(0.56, 0.16), [p.hull, p.hull2], { p: [0, -0.08, 0], flat: true }).add(hexG(0.47, 0.2), p.dark, { p: [0, -0.02, 0] }).add(new THREE.TorusGeometry(0.5, 0.02, 6, 48), p.acc, { p: [0, 0.03, 0], r: [Math.PI / 2, 0, 0], e: 0.6, role: 'lamp' });
+    for (let i = 0; i < 6; i++) { const y = -0.24 - i * 0.17, r = 0.44 - i * 0.055; m.add(hexG(r, 0.11), [p.hull, p.hull2], { p: [0, y, 0], r: [0, i * 0.26, 0], flat: true }).add(hexG(r * 0.7, 0.07), p.dark, { p: [0, y - 0.09, 0] }).add(new THREE.TorusGeometry(r * 0.74, 0.01, 4, 30), p.acc, { p: [0, y - 0.088, 0], r: [Math.PI / 2, 0, 0], e: 0.6, role: 'lamp' }); }
+    m.add(new THREE.CylinderGeometry(0.13, 0.012, 0.5, 6), [p.hull, p.hull2], { p: [0, -1.46, 0], flat: true });
+    // four vanes swept back from the socket: a tall pair and a short
+    for (const [a, L] of [[0, 1.38], [Math.PI, 1.38], [Math.PI / 2, 1.02], [-Math.PI / 2, 1.02]]) {
+      const R = new THREE.Matrix4().makeRotationY(-a), G = slabG([[0.36, 0], [0.62, 0.3], [L, 0.66], [L * 0.94, 0.84], [0.5, 0.82], [0.3, 0.5]], 0.045, 0.045, 0.82), H = boxG(L * 0.56, 0.012, 0.016);
+      G.applyMatrix4(R.clone().multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))); m.add(G, [p.hull, p.hull2], { flat: true });
+      H.applyMatrix4(R.clone().multiply(new THREE.Matrix4().makeTranslation(L * 0.62, -0.62, 0)).multiply(new THREE.Matrix4().makeRotationZ(-0.26))); m.add(H, p.acc, { e: 0.6, role: 'trim' });
+    }
+    m.part = 12;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * T, c = Math.cos(a) * 0.98, s = -Math.sin(a) * 0.98; ring([p.hull, p.hull2], 0.86, 1.04, a + 0.09, a + T / 6 - 0.09, 0.13, 5, { flat: true }); ring(p.dark, 0.9, 1.0, a - 0.08, a + 0.08, 0.07, 1); m.add(boxG(0.26, 0.2, 0.1), [p.hull, p.hull2], { p: [c, 0, s], r: [0, a, 0] }).add(boxG(0.28, 0.03, 0.03), p.acc, { p: [c, 0.1, s], r: [0, a, 0], e: 0.7, role: 'lamp' }); }
+    m.add(new THREE.TorusGeometry(0.95, 0.011, 5, 90), p.acc, { p: [0, 0.07, 0], r: [Math.PI / 2, 0, 0], e: 0.6, role: 'lamp' });
+    m.part = 13; ring(p.hull2, 0.66, 0.73, 0, T, 0.07, 36, { flat: true });
+    for (let i = 0; i < 18; i++) { const a = i / 18 * T, L = i % 3 ? 0.07 : 0.14; m.add(slabG([[0.73, -0.035], [0.73 + L, -0.012], [0.73 + L, 0.012], [0.73, 0.035]], 0.03, 0.03, 0.8), [p.hull, p.hull2], { r: [0, -a, 0] }); if (!(i % 3)) m.add(sphG(8, 6), p.acc, { p: [Math.cos(a) * 0.695, 0.05, -Math.sin(a) * 0.695], s: [0.024, 0.024, 0.024], e: 0.9, role: 'lamp' }); }
+    for (let i = 0; i < 6; i++) {   // each shutter hinged at 0.46 out, its point reaching to the middle
+      m.part = 14 + i; const S = new THREE.Matrix4().makeRotationY(i / 6 * T).multiply(new THREE.Matrix4().makeTranslation(0.46, 0.17, 0)), G = slabG([[-0.47, -0.02], [-0.02, -0.268], [0.05, 0], [-0.02, 0.268], [-0.47, 0.02]], 0.035, 0.02, 0.9), H = boxG(0.34, 0.012, 0.012);
+      G.applyMatrix4(S); m.add(G, [p.hull, p.hull2], { flat: true }); H.applyMatrix4(S.clone().multiply(new THREE.Matrix4().makeTranslation(-0.2, 0.04, 0))); m.add(H, p.acc, { e: 0.5, role: 'trim' });
+    }
+    m.part = 20; const Y = q => 0.3 * Math.sqrt(1 - (q / 0.42) ** 2) + 0.006;
+    m.add(sphG(48, 32), '#04090c', { s: [0.42, 0.3, 0.42], role: 'dark' });
+    for (const [r, w, c, e] of [[0.31, 0.012, '#39d0f5', 0.45], [0.285, 0.005, '#1a86a8', 0.4]]) m.add(new THREE.TorusGeometry(r, w, 6, 72), c, { p: [0, Y(r), 0], r: [Math.PI / 2, 0, 0], e, role: 'lamp' });
+    for (let i = 0; i < 48; i++) { const a = i / 48 * T, L = 0.12 + 0.03 * Math.sin(i * 2.4), r = 0.265 - L / 2; m.add(boxG(L, 0.008, 0.011), i % 3 ? '#1fa9d2' : '#7fe7ff', { p: [Math.cos(a) * r, Y(r) + 0.004, -Math.sin(a) * r], r: [0, a, -0.38], e: i % 3 ? 0.32 : 0.6, role: 'lamp' }); }   // the iris: blades of light on black glass
+    m.add(new THREE.TorusGeometry(0.128, 0.007, 5, 60), '#bff4ff', { p: [0, Y(0.128), 0], r: [Math.PI / 2, 0, 0], e: 0.7, role: 'lamp' });
+    m.add(sphG(24, 16), '#dffaff', { p: [0, 0.275, 0], s: [0.112, 0.05, 0.02], e: 0.9, role: 'lamp' });   // and a slit of white fire for a pupil
+    for (let i = 0; i < m.P.length; i += 3) { M.P.push(m.P[i + 1], -m.P[i], m.P[i + 2]); M.N.push(m.N[i + 1], -m.N[i], m.N[i + 2]); }
+    for (const k of ['C', 'E', 'R', 'J']) for (const v of m[k]) M[k].push(v);
+    M.halo(0.3, 0, 0, 0.75, p.glow, 0.3);
   },
 };
 
@@ -9141,7 +9208,7 @@ function model3D(kind, fid, type) {
    ========================================================================== */
 /* moving parts of a hull (only the Juggernaut has any): x how far its jaws are shut (-1 gaping, 1 shut), y the angle of its drums */
 const JAW = { value: new THREE.Vector2(0, 0) }, MAW_IDLE = t => -0.3 + 0.16 * Math.sin(t * 0.8);
-const SURF_VERT_DECL = `attribute float jaw; uniform vec2 uJaw; uniform vec4 uDawn; uniform vec4 uWomb;
+const SURF_VERT_DECL = `attribute float jaw; uniform vec2 uJaw; uniform vec4 uDawn; uniform vec4 uWomb; uniform vec4 uGaze; uniform vec2 uLook;
 vec2 spin2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 attribute float emit; attribute float role; attribute vec3 bary;
 varying float vEmit; varying float vRole; varying vec3 vOP; varying vec3 vON; varying float vScale; varying vec3 vOV; varying vec3 vBary; varying vec3 vObjC;`;
@@ -9152,6 +9219,16 @@ if (abs(jaw) > 0.5) {
     float a1 = -sd * uJaw.x * (uJaw.x > 0.0 ? 0.1 : 0.3), a2 = -sd * uJaw.x * (uJaw.x > 0.0 ? 0.2 : 0.16);
     if (jp > 1.5) { vec2 h2 = vec2(0.6, 0.64 * sd); transformed.xz = h2 + spin2(transformed.xz - h2, a2); nj.xz = spin2(nj.xz, a2); }
     vec2 h1 = vec2(0.14, 0.45 * sd); transformed.xz = h1 + spin2(transformed.xz - h1, a1); nj.xz = spin2(nj.xz, a1);
+  } else if (jp > 11.5) {         // the Warden: rings, shutters and the eye
+    if (jp < 12.5) { transformed.x += uGaze.z * 1.3; transformed.yz = spin2(transformed.yz, uGaze.y); nj.yz = spin2(nj.yz, uGaze.y); }
+    else if (jp < 13.5) { transformed.x += uGaze.z * 2.6; transformed.yz = spin2(transformed.yz, -uGaze.y * 1.7); nj.yz = spin2(nj.yz, -uGaze.y * 1.7); }
+    else if (jp < 19.5) {
+      float th = (floor(jp + 0.5) - 14.0) * 1.04719755, c9 = cos(uGaze.x * 2.0), s9 = sin(uGaze.x * 2.0), bk = th + 0.5 * (1.0 - min(uGaze.x, 1.0)); vec2 q9 = spin2(transformed.yz, -th), n9 = spin2(nj.yz, -th);
+      vec2 l9 = vec2(-q9.x - 0.46, transformed.x - 0.17), m9 = vec2(-n9.x, nj.x); l9 = vec2(l9.x * c9 + l9.y * s9, l9.y * c9 - l9.x * s9); m9 = vec2(m9.x * c9 + m9.y * s9, m9.y * c9 - m9.x * s9);
+      transformed = vec3(l9.y + 0.17, spin2(vec2(-l9.x - 0.46, q9.y), bk)); nj = vec3(m9.y, spin2(vec2(-m9.x, n9.y), bk));
+    } else {
+      vec2 l2 = uLook; transformed.xy = spin2(transformed.xy, l2.y); nj.xy = spin2(nj.xy, l2.y); transformed.xz = spin2(transformed.xz, -l2.x); nj.xz = spin2(nj.xz, -l2.x); transformed.x += min(0.06 + 0.1 * uGaze.w, 0.45 * uGaze.x - 0.205);   // sinks into its socket as the shutters close, or it would stand through them
+    }
   } else if (jp > 8.5) {          // newborn Drones hover about their mother
     float b8 = uWomb.w * 1.3 + jp * 2.4; transformed += vec3(sin(b8 * 0.7) * 0.05, sin(b8) * 0.035, cos(b8 * 0.9) * 0.04);
   } else if (jp > 7.5) { vec3 c8 = vec3(-0.36, 0.12, 0.0); transformed = c8 + (transformed - c8) * (1.0 + uWomb.x * vec3(0.6, 1.0, 1.0));   // the womb, and all that grips it, swells and clenches
@@ -9166,7 +9243,7 @@ if (abs(jaw) > 0.5) {
   } else { vec2 h3 = jp < 3.5 ? vec2(0.26, -0.01) : vec2(0.1, 0.09); float a3 = jp < 3.5 ? -uJaw.y : uJaw.y; transformed.xy = h3 + spin2(transformed.xy - h3, a3); nj.xy = spin2(nj.xy, a3); }
   vNormal = normalize(normalMatrix * nj);
 }
-vEmit = emit + (abs(jaw) > 4.5 && abs(jaw) < 6.5 ? max(uDawn.x, 0.0) * 0.22 : 0.0); vRole = role; vOP = position; vON = normal; vBary = bary;
+vEmit = emit * (abs(jaw) > 19.5 ? 0.8 + 0.9 * uGaze.w : 1.0) + (abs(jaw) > 4.5 && abs(jaw) < 6.5 ? max(uDawn.x, 0.0) * 0.22 : 0.0); vRole = role; vOP = position; vON = normal; vBary = bary;
 vScale = length(modelMatrix[0].xyz);
 mat4 sMM = modelMatrix;
 #ifdef USE_INSTANCING
@@ -9175,7 +9252,7 @@ sMM = modelMatrix * instanceMatrix;
 #endif
 { vec3 wv = cameraPosition - (sMM * vec4(position, 1.0)).xyz; vOV = vec3(dot(sMM[0].xyz, wv), dot(sMM[1].xyz, wv), dot(sMM[2].xyz, wv)); }
 vObjC = (viewMatrix * sMM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;`;
-const SURF_FRAG_DECL = `varying float vEmit; varying float vRole; varying vec3 vOP; varying vec3 vON; varying float vScale; varying vec3 vOV; varying vec3 vBary; varying vec3 vObjC; uniform float uFresnel;
+const SURF_FRAG_DECL = `varying float vEmit; varying float vRole; varying vec3 vOP; varying vec3 vON; varying float vScale; varying vec3 vOV; varying vec3 vBary; varying vec3 vObjC; uniform float uFresnel; uniform vec2 uCut;
 float h12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h12(i), h12(i + vec2(1, 0)), f.x), mix(h12(i + vec2(0, 1)), h12(i + vec2(1, 1)), f.x), f.y); }
@@ -9638,24 +9715,25 @@ const SURF_UDECL = {
   terran: 'uniform vec2 uPanel; uniform float uBump, uSeam, uVary, uRough, uRough2, uMetal, uMetal2, uBrushed, uStripe, uDarkMetal, uDarkRough, uPin, uPorts; uniform vec3 uStripeCol, uWinCol;' };
 SURF.terranS = SURF_TERRAN; SURF_UDECL.terranS = SURF_UDECL.terran; SURF_UDECL.lumenS = SURF_UDECL.lumen;
 
-function hullMaterial(kind) {
-  const key = 'mat:' + kind; let mat = MDL.get(key);
+/* `own` asks for a second copy of a finish, so that one ship can be cut away without touching its sisters (see the Gaze) */
+function hullMaterial(kind, own = '') {
+  const key = 'mat:' + kind + own; let mat = MDL.get(key);
   if (mat) return mat;
   const spec = { metal: [0.55, 0.38], flesh: [0.05, 0.5], crystal: [0.15, 0.18], ivory: [0.25, 0.42], terran: [0.2, 0.32], terranS: [0.2, 0.32], korr: [0.25, 0.6], vrass: [0.0, 0.32], lumen: [0.04, 0.06], lumenS: [0.04, 0.06], remnant: [0.05, 0.35] }[kind] || [0.5, 0.4];
   mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: spec[0], roughness: spec[1], envMap: G3.env, envMapIntensity: kind === 'crystal' || /^lumen/.test(kind) ? 0.9 : /^terran/.test(kind) ? 1.0 : 0.7 });
   mat.extensions = { derivatives: true };
-  const U = styleUniforms(kind), surf = SURF[kind] || '';
+  const U = styleUniforms(kind), surf = SURF[kind] || '', cut = mat.userData.cut = { value: new THREE.Vector2(9, 0) };
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, { uJaw: JAW, uDawn: DAWN, uWomb: WOMB });
+    Object.assign(sh.uniforms, U, { uJaw: JAW, uDawn: DAWN, uWomb: WOMB, uGaze: GAZE, uLook: GLOOK, uCut: cut });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SURF_VERT_DECL).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SURF_VERT_MAIN);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + SURF_FRAG_DECL + '\n' + (SURF_UDECL[kind] || ''))
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat sRough = -1.0, sMetal = -1.0, sBump = 0.0, sBumpOn = 0.0; vec3 sEmit = vec3(0.0);\n{' + surf + '\n}')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vOP.x > uCut.x) discard;\nfloat sRough = -1.0, sMetal = -1.0, sBump = 0.0, sBumpOn = 0.0; vec3 sEmit = vec3(0.0);\n{' + surf + '\n}')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (sBumpOn > 0.5) normal = bumpN(-vViewPosition, normal, vec2(dFdx(sBump), dFdy(sBump)));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (sRough >= 0.0) roughnessFactor = clamp(sRough, 0.03, 1.0);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (sMetal >= 0.0) metalnessFactor = clamp(sMetal, 0.0, 1.0);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vColor.rgb * vEmit * 2.2 + sEmit;
+        totalEmissiveRadiance += vColor.rgb * vEmit * 2.2 + sEmit + vec3(0.45, 0.95, 1.15) * smoothstep(uCut.x - 0.1, uCut.x, vOP.x) * uCut.y * 2.5;
         if (vRole > 4.5 && vRole < 5.5) totalEmissiveRadiance += vec3(0.22, 0.36, 0.55) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0) * 0.7;
         float fres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
         totalEmissiveRadiance += vColor.rgb * fres * uFresnel * 0.5;` + (kind === 'vrass' ? `
@@ -9695,7 +9773,7 @@ const CAMDIR = () => [0, Math.sin(PITCH), Math.cos(PITCH)];
 /* Ships are drawn larger than on the flat chart so their shapes read, the small ones most:
    a 9-unit drone grows about 60%, a 30-unit flagship stays as it is. */
 const shipLen3 = type => 14 * Math.pow(shipLen(type) / 14, 0.6) * 1.3;
-const ROOM = { dreadnought: 5.5, archon: 4, juggernaut: 4, broodmother: 5 };   // flagships with fins or rays trailing behind them
+const ROOM = { dreadnought: 5.5, archon: 4, juggernaut: 4, broodmother: 5, warmind: 14 };   // flagships with fins or rays trailing behind them
 function formation3(list) {
   const cols = [[list[0]]]; let i = 1;
   while (i < list.length) { cols.push(list.slice(i, i + 2)); i += 2; }
@@ -9921,8 +9999,10 @@ function lightModel(g, mdl, x, y, z, a, k, glow = 1, now = 0, seed = 0, turn = h
 }
 /* put a model at (x, y, z) with yaw `a` (radians, nose +x) and scale k; light its glows; returns the mesh */
 function place(kind, fid, type, x, y, z, a, k, { glow = 1, engines = 0, roll = 0, pitch = 0, now = 0, seed = 0, spin = null, stretch = 1 } = {}) {
+  if (type === 'warmind' && kind === 'ship') { [a, pitch] = gazeFace(x, y, z, a); roll = G3.gazeRoll || 0; }   // the Warden looks at you
   const mdl = model3D(kind, fid, type), mkey = `${kind}:${fid || '-'}:${type}`;
   const mesh = take(mkey, () => { const ms = new THREE.Mesh(mdl.geo, hullMaterial(kind === 'ship' ? HULL_KIND[fid] || 'metal' : STRUCT_KIND[type] || (fid === 'terran' ? 'terranS' : HULL_KIND[fid]) || 'metal')); return ms; });
+  if (mesh.userData.base) { mesh.material = mesh.userData.base; mesh.userData.base = null; }
   mesh.position.set(x, y, z); if (stretch !== 1) mesh.scale.set(k * stretch, k / Math.sqrt(stretch), k / Math.sqrt(stretch)); else mesh.scale.setScalar(k);
   if (spin) mesh.rotation.set(spin[0], spin[1], spin[2]); else mesh.rotation.set(roll, a, pitch, 'YXZ');
   if (spin) return mesh;
@@ -9967,7 +10047,7 @@ function g3Draw(now) {
   if (G3.nova) { novaStep(now); if (G3.nova) novaShake(); }
   if (UI.battle && UI.battle.big) battleCamera(UI.battle);
   SURF_TIME.value = t; G3.jaw = MAW_IDLE(t); G3.dt = clamp(t - (G3.lastT || t), 0, 0.1); G3.lastT = t; G3.grind = (G3.grind || 0) + G3.dt * 1.2;
-  DAWN.value.set(0, (DAWN.value.y + G3.dt * (UI.battle && G3.dawnRate || 0.1)) % TAU, 0.06 + 0.06 * Math.sin(t * 0.7), 1); WOMB.value.set(0.018 * Math.sin(t * 1.7), 1, 1, t);
+  DAWN.value.set(0, (DAWN.value.y + G3.dt * (UI.battle && G3.dawnRate || 0.1)) % TAU, 0.06 + 0.06 * Math.sin(t * 0.7), 1); WOMB.value.set(0.018 * Math.sin(t * 1.7), 1, 1, t); gazeIdle(t);
   G3.vSize = UI.H / (2 * Math.tan(FOV * Math.PI / 360));
   // backdrop drifts very slightly with the view
   const bu = G3.bg.material.uniforms; bu.uAspect.value = UI.W / UI.H; bu.uOff.value.set(0.5 + UI.cam.x * 0.00002, 0.5 - UI.cam.y * 0.00002); bu.uZoom.value = Math.pow(clamp(UI.cam.z, 0.3, 3), 0.12);
@@ -11380,6 +11460,156 @@ function spillDraw(B) {
   const Q = B.spill, d = (B.e - Q.t0) / 1000; if (d > 2.4) return; const s0 = shipLen3('drone') * SCN / 2, f = 1 - smooth01(1.2, 2.4, d), r = (1 - Math.exp(-d * 1.8)) / 1.8;
   for (const [vx, vy, vz, a, w, s] of Q.L) place('ship', 'vrass', 'drone', Q.x + vx * r, Q.y + vy * r - d * d * 2, Q.z + vz * r, a + w * d, s0 * s * f, { glow: f * 0.6, roll: w * d * 0.8, pitch: d * 1.5 });
 }
+/* ---------- the Gaze ----------
+   Argus does not fire on a ship so much as look at it. Once a round its shutters close and its rings spin up while
+   the light round it fails; then the eye snaps open, measures one ship from end to end, and that ship comes apart, bow
+   first, into leaves of hull that are drawn back along the stare. What survives is left flayed; a shield holds the
+   look off at arm's length. The chart is seen from above, so Argus always half turns to whoever is watching, and
+   swivels only its eye to what it is about to unmake. */
+const GAZE = { value: new THREE.Vector4(0.56, 0, 0, 0.15) };   // how far the shutters stand open, the rings' turning, how far they stand out, how hard it stares
+const GLOOK = { value: new THREE.Vector2() };                    // where the eye itself is turned
+function gazeTimes() { const k = UI.prefs.fast ? 0.58 : 1; return { pre: 1200 * k, scan: 560 * k, cut: 1080 * k, hold: 1740 * k, close: 620 * k, round: 1850 * k }; }
+const isGaze = u => u.type === 'warmind' && !u.offstage, GAZE_DIE = 1750, ICE = '#7fe7ff', ICE_HOT = '#e9fbff';
+/* it dies slowly, unless the battle is being skipped or something has it in its jaws */
+function gazeDying(B, u) { return u.type === 'warmind' && !u.offstage && !(u.prey && u.prey.some(p => p.kill)) && (B.skipped ? B.skipE - u.dieAt > 360 : true); }
+/* what it can unmake: any ship but an Archon, whose star has its own way of going, and nothing already in a Juggernaut's jaws */
+const gazeTakes = u => !u.planet && !u.offstage && u.type !== 'archon' && !(u.prey && u.prey.some(p => p.kill));
+/* it half faces the viewer: its heading `a` becomes a heading and a lift */
+function gazeFace(x, y, z, a) {
+  const w = G3.gazeTurn == null ? 0.62 : G3.gazeTurn, c = G3.cam.position, dx = c.x - x, dy = c.y - y, dz = c.z - z, l = Math.hypot(dx, dy, dz) || 1, X = Math.cos(a) * (1 - w) + dx / l * w, Y = dy / l * w, Z = -Math.sin(a) * (1 - w) + dz / l * w, n = Math.hypot(X, Y, Z) || 1;
+  return [Math.atan2(-Z, X), Math.asin(clamp(Y / n, -1, 1))];
+}
+/* at rest: the rings turn, the eye wanders, and now and then it blinks */
+function gazeIdle(t) {
+  G3.gazeTurn = 0.62; G3.gazeRoll = 0; G3.gazeSpin = ((G3.gazeSpin || 0) + G3.dt * 0.14) % (TAU * 10); const b = (t + 2) % 7.3, w = b < 0.36 ? Math.sin(b / 0.36 * Math.PI) : 0;
+  GAZE.value.set(0.56 + 0.03 * Math.sin(t * 1.3) - 0.3 * w, G3.gazeSpin, 0.012 + 0.012 * Math.sin(t * 0.6), 0.15); GLOOK.value.set(0.3 * Math.sin(t * 0.37) * Math.sin(t * 0.83 + 1), 0.2 * Math.sin(t * 0.29 + 2)); if (G3.flakes) { G3.flakes.count = 0; G3.flakes.visible = false; }
+}
+/* the pupil, and the way the hull is turned, in the world */
+function gazePupil(B, u, t) {
+  const [x, y, z, yaw, k] = battlePos(B, u, t), [a, p] = gazeFace(x, y, z, yaw), turn = hullTurn(a, G3.gazeRoll || 0, p), L = GLOOK.value, cp = Math.cos(L.y), q = turn(Math.min(0.06 + 0.1 * GAZE.value.w, 0.45 * GAZE.value.x - 0.205) + 0.3 * Math.cos(L.x) * cp, 0.3 * Math.sin(L.y), -0.3 * Math.sin(L.x) * cp);
+  return { x: x + q[0] * k, y: y + q[1] * k, z: z + q[2] * k, cx: x, cy: y, cz: z, k, turn };
+}
+/* turn the eye toward a point, as far as its socket allows */
+function gazeAim(P, x, y, z, w) {
+  const d = [x - P.cx, y - P.cy, z - P.cz], l = Math.hypot(...d) || 1, dot = v => (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l, lx = dot(P.turn(1, 0, 0)), ly = dot(P.turn(0, 1, 0)), lz = dot(P.turn(0, 0, 1)), L = GLOOK.value;
+  L.x += (clamp(Math.atan2(-lz, lx), -0.52, 0.52) - L.x) * w; L.y += (clamp(Math.asin(clamp(ly, -1, 1)), -0.5, 0.5) - L.y) * w;
+}
+/* ---------- leaves of hull ---------- */
+function flakeMesh() {
+  if (G3.flakes) return G3.flakes; const geo = new THREE.CylinderGeometry(1, 1, 0.3, 6), mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.6, emissive: 0x2f9fc0, emissiveIntensity: 0.14, envMap: G3.env });
+  const m = G3.flakes = new THREE.InstancedMesh(geo, mat, 420); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G3.scene.add(m); return m;
+}
+const flakeTmp = { o: null };
+function flakeAdd(x, y, z, a, s, c, pale) {
+  const m = flakeMesh(); if (m.count >= 420 || s < 0.02) return; const T = flakeTmp.o || (flakeTmp.o = { d: new THREE.Object3D(), c: new THREE.Color() }); T.d.position.set(x, y, z); T.d.rotation.set(a * 2, a, a * 0.7); T.d.scale.set(s, s * 0.5, s); T.d.updateMatrix();
+  m.setMatrixAt(m.count, T.d.matrix); T.c.setRGB(...[0.8, 0.93, 1].map((w, i) => { const v = Math.pow(c[i], 1.7); return v + (w - v) * pale; })); m.setColorAt(m.count, T.c); m.count++;
+}
+function flakeFlush() { const m = G3.flakes; if (!m) return; m.visible = true; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }   // drawn even when empty, so nothing has to be compiled at the moment it fires
+/* n places on a ship's hull with the colour it has there, spread by area */
+function hullSample(fid, type, n, R, keep) {
+  const g = model3D('ship', fid, type).geo, p = g.attributes.position.array, c = g.attributes.color.array, N = p.length / 9, out = [], pick = []; let sum = 0;
+  for (let i = 0; i < n * 8; i++) { const f = Math.floor(R() * N) * 9, ax = p[f + 3] - p[f], ay = p[f + 4] - p[f + 1], az = p[f + 5] - p[f + 2], bx = p[f + 6] - p[f], by = p[f + 7] - p[f + 1], bz = p[f + 8] - p[f + 2], A = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx); if (keep && !keep(p[f], p[f + 1], p[f + 2])) continue; sum += A; pick.push([f, sum]); }
+  if (!pick.length) return out; let j = 0; for (let i = 0; i < n; i++) { const w = (i + R()) / n * sum; while (j < pick.length - 1 && pick[j][1] < w) j++; const f = pick[j][0], u = R(), v = R() * (1 - u); out.push({ p: [0, 1, 2].map(k => p[f + k] + (p[f + 3 + k] - p[f + k]) * u + (p[f + 6 + k] - p[f + k]) * v), c: [c[f], c[f + 1], c[f + 2]], r: [R(), R(), R(), R()] }); }
+  return out;
+}
+/* ---------- in battle ---------- */
+/* nothing goes on shooting at a place where a ship has been unmade, and whatever was still to come at a dying Argus reaches it while it dies */
+const gazeLast = (u, at) => (u.gazes || []).reduce((t, s) => s.charge < at + 900 && s.end + 250 > at ? Math.max(t, s.end + 250) : t, at);   // dying, it still finishes the look it has begun
+function gazeTidy(shots, units, hpPlan, gazes) {
+  const plain = s => !s.dmg && !s.charge && s.kind !== 'maw', dead = new Map(); for (const g of gazes) if (g.kill && gazeTakes(units.get(g.to))) dead.set(g.to, g.hit);
+  for (let i = shots.length - 1; i >= 0; i--) if (plain(shots[i]) && shots[i].hit > (dead.has(shots[i].to) ? dead.get(shots[i].to) : 1e12)) shots.splice(i, 1);
+  for (const u of units.values()) if (isGaze(u) && hpPlan.get(u.key) <= 0) {
+    const at = gazeLast(u, shots.reduce((t, s) => s.to === u.key && s.dmg ? Math.max(t, s.hit) : t, 0));
+    let n = 0; for (const s of shots) if (s.to === u.key && plain(s) && s.hit > at + 900) { const f = s.hit - s.fire; s.fire = at + 60 + (n++ * 173) % 1150 - f * 0.5; s.hit = s.fire + f; }
+  }
+}
+const gazeCutX = (sh, e) => 1.12 - 2.27 * clamp((e - sh.hit) / (sh.end - sh.hit), 0, 1);   // where along its length the ship now ends
+function gazeHit(B, sh, from, to, t, ax, az) {
+  const R = mulberry(from.id * 61 + Math.round(sh.fire)), vk = battlePos(B, to, t)[4];
+  if (sh.shield || sh.burst) { if (dawnWard(B, to, ax, az)) sh.warded = true; else sh.dome = B.e; if (sh.shield) return; }
+  B.shake = { t: B.e, a: sh.kill ? 0.7 : 0.45 };
+  if (to.planet) { sh.leaves = Array.from({ length: 70 }, () => { const a = R() * TAU, b = R() * 0.9; return { p: [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], c: [0.5, 0.48, 0.45], r: [R(), R(), R(), R()] }; }); sfx('gazeStrip'); return; }
+  sh.kill = sh.kill && gazeTakes(to); sh.leaves = hullSample(to.fid, to.type, sh.kill ? Math.round(clamp(vk * 6, 90, 260)) : 60, R, sh.kill ? null : x => x > -0.25);
+  if (sh.kill) sfx('gazeUnmake', (sh.end - sh.hit) / 1000 / battlePace(B)); else { sfx('gazeStrip'); sh.scar = B.e; to.joltT = B.e; to.jx = -(from.bx - to.bx) / (Math.hypot(from.bx - to.bx, from.bz - to.bz) || 1) * vk * 0.3; to.jz = -(from.bz - to.bz) / (Math.hypot(from.bx - to.bx, from.bz - to.bz) || 1) * vk * 0.3; }
+}
+/* show only what is left of a ship that is being unmade */
+function gazeCut(u, mesh, e) {
+  const c = gazeCutX(u.unmade, e), m = hullMaterial(HULL_KIND[u.fid] || 'metal', 1); m.userData.cut.value.set(c, 1); mesh.userData.base = mesh.material; mesh.material = m; u.glow = 0; if (c < -0.85) u.thrust = -9;
+}
+function gazeDraw(B, t) {
+  const u = B.eye, e = B.e, g = G3.glow, ln = G3.lines, V = GAZE.value; flakeMesh(); if (B.eyeBurst) gazeBurst(B); if (!u) return;
+  const gone = u.goneAt != null; if (u.dieAt != null && !u.failing && !B.skipped && !u.lastLook) { u.lastLook = true; u.dieAt = gazeLast(u, u.dieAt); }
+  if (!B.skipped && u.gazes) for (const sh of u.gazes) {
+    const to = B.units.get(sh.to); if (!to || e < sh.charge || e > sh.end + 1500 || (!sh.fired && u.dieAt != null && e > u.dieAt)) continue;
+    const ch = smooth01(sh.charge, sh.fire - 80, e), off = smooth01(sh.end + 60, sh.end + 520, e), on = e >= sh.fire ? 1 - smooth01(sh.end, sh.end + 260, e) : 0, d = e - sh.fire, f = ch * (1 - off), dying = u.dieAt != null && e >= u.dieAt, [tx, ty0, tz, tyaw, vk] = battlePos(B, to, t), [ex, ez] = [-Math.sin(tyaw), -Math.cos(tyaw)];
+    let ty = to.planet ? vk * 0.3 : ty0, ax = tx, az = tz; if (sh.miss) { const l = Math.hypot(tx - u.bx, tz - u.bz) || 1; ax = tx - (tz - u.bz) / l * vk * 1.9 * Math.sign(sh.off[0]) + (tx - u.bx) / l * vk * 2; az = tz + (tx - u.bx) / l * vk * 1.9 * Math.sign(sh.off[0]) + (tz - u.bz) / l * vk * 2; }
+    let P = sh.P;
+    if (!gone) {
+      G3.gazeTurn = 0.62 - 0.05 * f; if (!dying) { V.x = e < sh.fire ? V.x + (0.25 - V.x) * smooth01(0.05, 0.5, ch) : (d < 260 ? 0.25 + 0.75 * (1 + 2.7 * Math.pow(d / 260 - 1, 3) + 1.7 * Math.pow(d / 260 - 1, 2)) : 1) * (1 - off) + 0.56 * off; V.z = 0.02 + 0.15 * f; V.w = 0.15 + 0.85 * on; G3.gazeSpin += G3.dt * (9 * ch * (e < sh.fire ? ch : 0) + 0.5 * on); V.y = G3.gazeSpin; }
+      P = gazePupil(B, u, t); gazeAim(P, ax, ty, az, Math.max(f, 0.001)); P = sh.P = gazePupil(B, u, t);
+    }
+    if (!P) continue; const k = P.k;
+    if (!sh.hum) { sh.hum = true; sfx('gazeCharge', (sh.fire - sh.charge) / 1000 / battlePace(B)); } if (e >= sh.fire && !sh.open) { sh.open = true; sfx('gaze', 1); B.shake = { t: e, a: 0.6 }; } if (e > sh.end + 160 && !sh.shut && !gone) { sh.shut = true; sfx('gazeShut'); }
+    G3.hush = Math.min(G3.hush, 1 - 0.78 * f); G3.ov.dim = { a: 0.6 * f, at: S(P.x, P.z, P.y), r: k * g3Scale(P.cx, P.cz) * 2 }; B.lean = { x: P.x * 0.6 + ax * 0.4, y: P.y, z: P.z * 0.6 + az * 0.4, k: 0.12 * f };
+    const L = G3.novaLight; if (L && !gone) { const v = 0.5 * f + 2.4 * on; if (v > L.intensity) { const w = P.turn(1.1, 0.4, 0); L.color.set('#9feaff'); L.position.set(P.cx + w[0] * k, P.cy + w[1] * k, P.cz + w[2] * k); L.intensity = v; L.distance = k * 9; } }
+    if (!gone) g.add(P.x, P.y, P.z, k * (0.5 + 0.5 * f), ICE, 0.28 * f, 0);
+    if (e < sh.fire && !dying) {   // what light there is runs toward it
+      const a = P.turn(1, 0, 0), b = P.turn(0, 1, 0), c = P.turn(0, 0, 1), s = e / 1000;
+      for (let i = 0; i < 64; i++) { const h = i * 0.618 % 1, q = (s * (0.8 + h * 0.8) + i * 0.381) % 1, an = i * 2.4, r = Math.pow(1 - q, 1.4) * k * (1.1 + h), o = (0.15 + (i * 0.27 % 1)) * k * (1 - q), v = [0, 1, 2].map(j => a[j] * o + (b[j] * Math.cos(an) + c[j] * Math.sin(an)) * r); g.add(P.x + v[0], P.y + v[1], P.z + v[2], k * 0.022, i % 3 ? ICE : ICE_HOT, 0.9 * ch * Math.min(1, q * 4), 8, 0, [-v[0], -v[1], -v[2]], 5); }
+    }
+    if (d >= 0 && d < 520 && !gone) { const q = d / 1000; g.add(P.x, P.y, P.z, k * (1 + q * 2), ICE_HOT, 0.9 * Math.exp(-q * 8), 1); g.add(P.x, P.y, P.z, k * (0.9 + q * 6), ICE, 0.9 * Math.exp(-q * 5), 5); g.add(P.x, P.y, P.z, k * 3.6, ICE, 0.7 * Math.exp(-q * 6), 2); }
+    const cut = to.unmade === sh ? gazeCutX(sh, e) : 0.2, [cx0, cz0] = rotY(cut, 0, tyaw), hx = to.unmade === sh ? tx + cx0 * vk : ax, hz = to.unmade === sh ? tz + cz0 * vk : az;
+    if (on > 0.01 && !gone && !dying) {
+      const dx = ax - P.x, dy = ty - P.y, dz = az - P.z, D = Math.hypot(dx, dy, dz) || 1, dir = [-dx / D, -dy / D, -dz / D], wide = clamp(vk / k, 0.3, 1);
+      for (const [w, a, c] of [[0.85 * wide, 0.2, ICE], [0.42 * wide, 0.2, ICE], [0.12, 0.4, ICE_HOT]]) g.add(P.x + dx / 2, P.y + dy / 2, P.z + dz / 2, k * w, c, a * on, 7, 0, dir, D / 2 / (k * w));
+      for (let i = 0; i < 5; i++) { const s = (i - 2) / 2; ln.seg(P.x, P.y, P.z, hx + ex * s * vk * 0.4, ty + (i % 2 ? 0.1 : -0.06) * vk, hz + ez * s * vk * 0.4, i === 2 ? ICE_HOT : ICE, (i === 2 ? 0.85 : 0.3) * on, i === 2 ? 2.6 : 1.2); }
+      g.add(P.x, P.y, P.z, k * 0.24, ICE_HOT, 0.65 * on, 1); g.add(P.x, P.y, P.z, k * 2.4, ICE, 0.42 * on, 0); g.add(P.cx, P.cy, P.cz, k * (1.5 + 0.05 * Math.sin(e * 0.009)), ICE, 0.45 * on, 5); g.add(P.x, P.y, P.z, k * 3, ICE, 0.36 * on, 2);
+      if (e < sh.hit && !sh.miss && !to.planet) for (let i = 0; i < 4; i++) {   // measuring it, from end to end
+        const x = ((d / (sh.hit - sh.fire) * 1.6 + i * 0.25) % 1) * 2 - 1, pt = j => { const b = j / 14 * TAU, [rx, rz] = rotY(x, Math.cos(b) * 0.42, tyaw); return [tx + rx * vk, ty + Math.sin(b) * 0.32 * vk, tz + rz * vk]; }; for (let j = 0; j < 14; j++) ln.seg(...pt(j), ...pt(j + 1), ICE, 0.75 * on, 1.8);
+      }
+      if (to.unmade === sh && e < sh.end) { g.add(hx, ty, hz, vk * 0.7, ICE, 0.55, 0); for (let i = 0; i < 8; i++) { const r = mulberry(i + Math.floor(e / 33)), o = (r() - 0.5) * vk * 0.7; g.add(hx + ex * o, ty + (r() - 0.5) * vk * 0.4, hz + ez * o, vk * (0.1 + r() * 0.12), i % 2 ? ICE_HOT : ICE, 0.7, 1); } }
+    }
+    if (sh.dome && e - sh.dome < 1100 && to.goneAt == null) gazeDome(P, tx, ty, tz, vk * (to.planet ? 1.1 : 1.22), (e - sh.dome) / 1100);
+    if (sh.scar && e - sh.scar < 900 && to.goneAt == null) { const q = 1 - (e - sh.scar) / 900; for (let i = 0; i < 12; i++) { const l = sh.leaves[i * 5]; if (!l) continue; const [rx, rz] = rotY(l.p[0], l.p[2], tyaw); g.add(tx + rx * vk, ty + l.p[1] * vk, tz + rz * vk, vk * 0.16, i % 3 ? ICE : ICE_HOT, 0.7 * q, 1); } }
+    if (sh.leaves && e >= sh.hit) {
+      const [vx, vy, vz] = sh.at || (sh.at = [tx, ty, tz]), T = sh.turn || (sh.turn = hullTurn(tyaw, 0, 0)), E = P, D = Math.hypot(E.x - vx, E.z - vz), fast = UI.prefs.fast ? 0.65 : 1;
+      for (const l of sh.leaves) {
+        const born = to.unmade === sh ? sh.hit + (1.12 - l.p[0]) / 2.27 * (sh.end - sh.hit) : sh.hit + l.r[3] * 260, life = (680 + l.r[0] * 480) * fast, q = (e - born) / life; if (q < 0 || q > 1) continue;
+        const w = T(...l.p), x0 = vx + w[0] * vk, y0 = vy + w[1] * vk, z0 = vz + w[2] * vk, p = q * q * (1.6 - 0.6 * q), a = l.r[1] * TAU + q * 3, sw = Math.sin(q * Math.PI) * Math.min(vk, D * 0.3) * (0.3 + l.r[2] * 0.7) * (1 - p), x = x0 + (E.x - x0) * p - (E.z - vz) / D * Math.sin(a) * sw, y = y0 + (E.y - y0) * p + Math.cos(a) * sw * 0.8, z = z0 + (E.z - z0) * p + (E.x - vx) / D * Math.sin(a) * sw, s = (vk * 0.03 + 0.5 + l.r[3] * 1.5) * (1 - 0.72 * p);
+        flakeAdd(x, y, z, l.r[1] * 9 + q * 8, s, l.c, 0.08 + 0.6 * q * q); if (l.r[0] < 0.4) g.add(x, y, z, s * 2.4, ICE, 0.4 * (1 - q * 0.4), 0);
+      }
+    }
+  }
+  if (!gone && u.dieAt != null && e >= u.dieAt && gazeDying(B, u)) gazeFail(B, u, t);
+  flakeFlush();
+}
+/* a shield holding the look off: cells of light crowd to the side it comes from */
+function gazeDome(P, x, y, z, R, q) {
+  const l = Math.hypot(P.x - x, P.y - y, P.z - z) || 1, n = [(P.x - x) / l, (P.y - y) / l, (P.z - z) / l], s = Math.hypot(n[0], n[2]) || 1, a = [-n[2] / s, 0, n[0] / s], b = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], fade = Math.pow(1 - q, 1.3), ln = G3.lines, on = (u, v) => { const r = Math.hypot(u, v), c = Math.cos(r), f = r > 1e-4 ? Math.sin(r) / r : 1; return [0, 1, 2].map(i => [x, y, z][i] + R * (n[i] * c + a[i] * u * f + b[i] * v * f)); };
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const cu = (i + j * 0.5) * 0.36, cv = j * 0.312, r = Math.hypot(cu, cv); if (r > 1.15) continue; const w = fade * Math.exp(-Math.pow((r - q * 1.4) * 2.4, 2)) + fade * 0.25; for (let m = 0; m < 6; m++) { const p = m / 6 * TAU + Math.PI / 6, o = (m + 1) / 6 * TAU + Math.PI / 6; ln.seg(...on(cu + Math.cos(p) * 0.19, cv + Math.sin(p) * 0.19), ...on(cu + Math.cos(o) * 0.19, cv + Math.sin(o) * 0.19), w > 0.5 ? ICE_HOT : '#9fd8ff', Math.min(1, w * 1.2), 1.8); } }
+  const h = on(0, 0); G3.glow.add(...h, R * 0.5, ICE_HOT, 0.8 * fade, 1); G3.glow.add(x, y, z, R * 1.1, '#9fd8ff', 0.5 * fade, 5);
+}
+/* ---------- its end ----------
+   The eye can no longer close. The rings lose their time, it stares at everything at once, shuts, and comes apart in leaves as its victims did. */
+function gazeFail(B, u, t) {
+  const e = B.e, q = clamp((e - u.dieAt) / GAZE_DIE, 0, 1), g = G3.glow, ln = G3.lines, V = GAZE.value, c = smooth01(0, 0.75, q) * (1 - smooth01(0.86, 0.94, q)), jit = Math.sin(e * 0.041) * Math.sin(e * 0.017 + 2);
+  if (!u.failing) { u.failing = true; sfx('gazeFall', GAZE_DIE / 1000 / battlePace(B)); }
+  G3.gazeSpin += G3.dt * (2 + 16 * c) * (jit > -0.4 ? 1 : -1.5); G3.gazeRoll = jit * 0.16 * c; G3.gazeTurn = 0.62 + 0.2 * c; V.set(q > 0.88 ? 0.25 : clamp(0.6 + 0.5 * c + 0.35 * jit * c, 0.25, 1.2), G3.gazeSpin, 0.02 + 0.5 * c * (0.7 + 0.3 * jit), 0.2 + c * (0.8 + 0.5 * jit)); GLOOK.value.set(0.6 * Math.sin(e * 0.011) * c, 0.45 * Math.sin(e * 0.014 + 1) * c);
+  const P = gazePupil(B, u, t), k = P.k, R = mulberry(u.id + Math.floor(e / 240)); G3.hush = 1 - 0.7 * c; G3.ov.dim = { a: 0.58 * c, at: S(P.x, P.z, P.y), r: k * g3Scale(P.cx, P.cz) * 2 }; B.lean = { x: P.cx, y: P.cy, z: P.cz, k: 0.14 * c };
+  for (let i = 0; i < 5; i++) { const a = R() * TAU + (e % 240) / 240 * (R() - 0.5), b = (R() - 0.3) * 1.2, l = k * (3 + R() * 5), dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b), w = c * (0.5 + 0.5 * Math.sin((e % 240) / 240 * Math.PI)); ln.seg(P.x, P.y, P.z, P.x + dx * l, P.y + dy * l, P.z + dz * l, i % 2 ? ICE_HOT : ICE, 0.85 * w, 2.6); g.add(P.x + dx * l / 2, P.y + dy * l / 2, P.z + dz * l / 2, k * 0.3, ICE, 0.26 * w, 7, 0, [-dx, -dy, -dz], l / 2 / (k * 0.3)); }
+  g.add(P.x, P.y, P.z, k * (0.4 + 0.5 * c), ICE_HOT, 0.9 * c, 1); g.add(P.x, P.y, P.z, k * 3.6 * c, ICE, 0.6, 2); const L = G3.novaLight; if (L) { L.color.set('#9feaff'); L.position.set(P.x, P.y + k * 0.5, P.z); L.intensity = 4 * c * (0.7 + 0.3 * jit); L.distance = k * 10; }
+  if (e - (u.popT || 0) > 170 && c > 0.2) { u.popT = e; const w = P.turn(R() - 0.5, R() * 2 - 1, R() * 2 - 1); battleFx(B, 'flash', P.cx + w[0] * k, P.cy + w[1] * k, P.cz + w[2] * k, { s: k * 0.4, c: ICE, d: 200 }); }
+}
+function gazeEnd(B, u, t) {
+  const P = gazePupil(B, u, t), k = P.k, R = mulberry(u.id * 47); B.eyeBurst = { t0: B.e, x: P.cx, y: P.cy, z: P.cz, k, turn: P.turn, L: hullSample('remnant', 'warmind', 320, R) }; B.shake = { t: B.e, a: 1.4 }; sfx('gazeDeath');
+  battleFx(B, 'flash', P.cx, P.cy, P.cz, { s: k * 1.1, c: ICE_HOT, d: 260 }); battleFx(B, 'ring', P.cx, P.cy, P.cz, { s: k * 6, c: ICE, d: 1100 }); battleFx(B, 'ring', P.cx, P.cy, P.cz, { s: k * 3.6, c: ICE_HOT, d: 700, lag: 90 });
+  for (let i = 0; i < 6; i++) battleFx(B, 'smoke', P.cx + (R() - 0.5) * k, P.cy + (R() - 0.5) * k, P.cz + (R() - 0.5) * k, { s0: k * 0.5, s1: k * (1.3 + R()), d: 1800 + R() * 900, lag: 150 + i * 60, c: '#1d2a30' });
+}
+function gazeBurst(B) {
+  const Q = B.eyeBurst, d = (B.e - Q.t0) / 1000; if (d > 2.6) return; const g = G3.glow, o = (1 - Math.exp(-d * 2.6)) / 2.6, f = 1 - smooth01(1.2, 2.6, d), L = G3.novaLight; if (L && d < 0.8) { L.color.set('#bff4ff'); L.position.set(Q.x, Q.y + Q.k * 0.5, Q.z); L.intensity = 8 * Math.exp(-d * 4); L.distance = Q.k * 12; }
+  g.add(Q.x, Q.y, Q.z, Q.k * (1 + d), ICE_HOT, 0.95 * Math.exp(-d * 5), 1); g.add(Q.x, Q.y, Q.z, Q.k * 5, ICE, 0.4 * Math.exp(-d * 4), 2);
+  for (const l of Q.L) { const w = Q.turn(...l.p), v = 1 + o * (2.2 + l.r[0] * 5); flakeAdd(Q.x + w[0] * Q.k * v, Q.y + w[1] * Q.k * v - d * d * 3, Q.z + w[2] * Q.k * v, l.r[1] * 9 + d * (2 + l.r[2] * 5), (1 + l.r[3] * 2.4) * f, l.c, 0.5 * Math.exp(-d * 4)); }
+}
 function battleBegin(rep) {
   const st = UI.st, s = st.systems[rep.sys], T = battleTimes(), R = mulberry(rep.sys * 977 + rep.rounds.length * 31 + (rep.A[0] ? rep.A[0].id : 0));
   // ships lost in this fight are gone from the game already: lay them out as if present
@@ -11403,8 +11633,9 @@ function battleBegin(rep) {
     shown.forEach((u, i) => {
       const r = Math.floor(i / per), inR = Math.min(per, n - r * per), f = i % per - (inR - 1) / 2;
       const maw = shown.some(v => v.type === 'juggernaut'), lead = u.type === 'juggernaut', out = maw ? (lead ? -7 : 3) : 0;   // elbow room for the jaws
-      const bz = F0[1] - fz * r * (Lmax * 0.85 + 6) * SCN + vz * f * (Lavg * 0.8 + 6) * SCN + (vz * out + (lead ? fz * 7 : 0)) * SCN;
-      const bx = F0[0] - fx * r * (Lmax * 0.85 + 6) * SCN + vx * f * (Lavg * 0.8 + 6) * SCN + (vx * out + (lead ? fx * 7 : 0)) * SCN;
+      let bz = F0[1] - fz * r * (Lmax * 0.85 + 6) * SCN + vz * f * (Lavg * 0.8 + 6) * SCN + (vz * out + (lead ? fz * 7 : 0)) * SCN;
+      let bx = F0[0] - fx * r * (Lmax * 0.85 + 6) * SCN + vx * f * (Lavg * 0.8 + 6) * SCN + (vx * out + (lead ? fx * 7 : 0)) * SCN;
+      if (i && shown[0].type === 'warmind') { const m = Math.ceil(i / 2), o = (i % 2 ? 1 : -1) * (64 + (m - 1) * 46), b = 4 + (m - 1) * 10; bx = F0[0] + vx * o - fx * b; bz = F0[1] + vz * o - fz * b; }   // its escorts stand clear on either hand
       const q = G3.park && G3.park.get(u.id), [sx, sz] = q && q.sys === rep.sys ? parkXZ({ ...q, boost: 1 }) : [bx, bz];
       units.set(key + u.id, { key: key + u.id, side: key, id: u.id, fid: u.fid, type: u.type, hp: u.hp, max: u.max, L: shipLen3(u.type),
         atk: Math.max(0, (unitDef(u.fid, u.type) || {}).atk || 0), sx, sz, syaw: q && q.sys === rep.sys ? q.yaw : Math.atan2(-fz, fx),
@@ -11418,14 +11649,15 @@ function battleBegin(rep) {
   };
   side(rep.A, 'A', cA, ux, uz); side(rep.D, 'D', cD, -ux, -uz);
   // a great lance on the field slows the battle down to make room for it
-  const LT = [...units.values()].some(isLance) ? lanceTimes() : null, lances = [], MT = [...units.values()].some(isMaw) ? mawTimes() : null, maws = [], DT = [...units.values()].some(isDawn) ? dawnTimes() : null, dawns = [], ST = [...units.values()].some(isNest) ? swarmTimes() : null, swarms = [];
+  const LT = [...units.values()].some(isLance) ? lanceTimes() : null, lances = [], MT = [...units.values()].some(isMaw) ? mawTimes() : null, maws = [], DT = [...units.values()].some(isDawn) ? dawnTimes() : null, dawns = [], ST = [...units.values()].some(isNest) ? swarmTimes() : null, swarms = [], GT = [...units.values()].some(isGaze) ? gazeTimes() : null, gazes = [];
   if (LT || MT || DT) { T.close += Math.max(LT ? LT.close : 0, MT ? MT.close : 0, DT ? DT.close : 0); T.round += (LT ? LT.round : 0) + (MT ? MT.round : 0) + (DT ? DT.round + (LT ? LT.beam : MT ? 420 : 0) : 0); }
   if (ST) { T.close = Math.max(T.close, battleTimes().close + ST.close); T.round += ST.round + (LT || DT ? ST.lag : 0); }
+  if (GT) { T.close = Math.max(T.close, battleTimes().close + GT.close); T.round += GT.round; }
   // plan every shot: the engine says how much damage each unit took each round; the rest are misses
   const shots = [], hpPlan = new Map([...units.values()].map(u => [u.key, u.hp]));
   rep.rounds.forEach((rec, ri) => {
-    const hp0 = new Map(hpPlan), T0 = T.close + ri * T.round, big1 = LT && [...units.values()].find(u => isLance(u) && hpPlan.get(u.key) > 0), star1 = DT && [...units.values()].find(u => isDawn(u) && hpPlan.get(u.key) > 0), dAt = T0 + (big1 ? LT.beam + 80 : 0), hold0 = star1 ? dAt - T0 + DT.hold : big1 ? LT.hold : 0, nest1 = ST && [...units.values()].find(u => isNest(u) && hpPlan.get(u.key) > 0), sAt = T0 + (hold0 ? hold0 + 60 : 0), hold = nest1 ? sAt - T0 + ST.fly * 0.6 : hold0;
-    for (const [from, to] of big1 && big1.side === 'D' ? [['D', 'A'], ['A', 'D']] : [['A', 'D'], ['D', 'A']]) {
+    const hp0 = new Map(hpPlan), T0 = T.close + ri * T.round, big1 = LT && [...units.values()].find(u => isLance(u) && hpPlan.get(u.key) > 0), star1 = DT && [...units.values()].find(u => isDawn(u) && hpPlan.get(u.key) > 0), gaze1 = GT && [...units.values()].find(u => isGaze(u) && hpPlan.get(u.key) > 0), gAt = T0 + (big1 ? LT.beam + 80 : 0), lead = gaze1 ? gAt - T0 + GT.hold + 60 : 0, dAt = T0 + (lead || (big1 ? LT.beam + 80 : 0)), hold0 = star1 ? dAt - T0 + DT.hold : lead || (big1 ? LT.hold : 0), nest1 = ST && [...units.values()].find(u => isNest(u) && hpPlan.get(u.key) > 0), sAt = T0 + (hold0 ? hold0 + 60 : 0), hold = nest1 ? sAt - T0 + ST.fly * 0.6 : hold0;
+    for (const [from, to] of (big1 || gaze1) && (big1 || gaze1).side === 'D' ? [['D', 'A'], ['A', 'D']] : [['A', 'D'], ['D', 'A']]) {
       let shooters = [...units.values()].filter(u => u.side === from && hpPlan.get(u.key) > 0 && u.atk > 0);
       if (!shooters.length && rec[to + 'dmg'].length) shooters = [...units.values()].filter(u => u.side === from && hp0.get(u.key) > 0 && u.atk > 0);
       if (!shooters.length) continue;
@@ -11444,6 +11676,14 @@ function battleBegin(rep) {
           const sh = { ...L, fire: T0, hit: T0 + 90, charge: Math.max(0, T0 - LT.charge), life: LT.beam, yaw: Math.atan2(-dz, dx) + (L.miss ? off * 0.12 + Math.sign(off) * 0.1 : 0), off: [off, (R() - 0.5) * 2], fired: false, landed: false };
           shots.push(sh); lances.push(sh); (big1.lances = big1.lances || []).push(sh);
         }
+      }
+      if (gaze1 && gaze1.side === from && shooters.includes(gaze1)) {
+        const L = lanceShot(gaze1, list, dmg, to, units);
+        if (L) {
+          const hit = gAt + GT.scan, kill = !!L.dmg && hpPlan.get(L.to) - L.dmg <= 0, sh = { ...L, kind: 'gaze', kill, fire: gAt, hit, end: hit + GT.cut * (kill ? 1 : 0.55), charge: Math.max(0, gAt - (big1 ? Math.min(GT.pre, LT.beam + 80) : GT.pre)), off: [(R() < 0.5 ? -1 : 1) * (0.4 + R() * 0.6), 0], fired: false, landed: false };
+          shots.push(sh); gazes.push(sh); (gaze1.gazes = gaze1.gazes || []).push(sh);
+        }
+        if (shooters.length === 1) for (let i = list.length - 1; i >= 0; i--) if (list[i].miss) list.splice(i, 1);   // it glances at others, but it doesn't miss with a glance
       }
       if (star1 && star1.side === from && shooters.includes(star1)) {
         const L = lanceShot(star1, list, dmg, to, units);
@@ -11470,7 +11710,7 @@ function battleBegin(rep) {
           shots.push(sh); maws.push(sh); (jug.maws = jug.maws || []).push(sh); if (!sh.miss) { const v = units.get(L.to); (v.prey = v.prey || []).push(sh); }
         }
       }
-      const small = shooters.filter(u => !isLance(u) && !isMaw(u) && !isDawn(u) && !isNest(u));   // it has only the one gun, unless it fights alone
+      const small = shooters.filter(u => !isLance(u) && !isMaw(u) && !isDawn(u) && !isNest(u) && !isGaze(u));   // it has only the one gun, unless it fights alone
       const pool = []; for (const u of small.length ? small : shooters) for (let i = 0; i < Math.min(4, Math.max(1, u.atk)); i++) pool.push(u.key);
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       list.forEach((sh, i) => {
@@ -11481,13 +11721,14 @@ function battleBegin(rep) {
       for (const [id, k] of dmg) hpPlan.set(to + id, hpPlan.get(to + id) - k);
     }
   });
+  if (gazes.length || GT) gazeTidy(shots, units, hpPlan, gazes);
   shots.sort((a, b) => a.fire - b.fire);
-  const last = shots.reduce((a, sh) => Math.max(a, sh.hit + (sh.kind === 'swarm' ? sh.T.feed * 0.9 : 0)), T.close);
-  const sun = [...units.values()].find(isDawn) || null, fallen = sun && hpPlan.get(sun.key) <= 0;   // a dying star needs time to do it properly
+  const last = shots.reduce((a, sh) => Math.max(a, sh.hit + (sh.kind === 'swarm' ? sh.T.feed * 0.9 : sh.kind === 'gaze' ? sh.end - sh.hit + 700 : 0)), T.close);
+  const sun = [...units.values()].find(isDawn) || null, eye = [...units.values()].find(isGaze) || null, fallen = sun && hpPlan.get(sun.key) <= 0 || eye && hpPlan.get(eye.key) <= 0;   // a dying star needs time to do it properly
   // hide the real ships while the battle draws them
   const hid = rep.A.concat(rep.D).filter(u => !u.planet && shipById(st, u.id)).map(u => u.id);
   for (const id of hid) UI.hideCount.set(id, (UI.hideCount.get(id) || 0) + 1);
-  return { rep, st, T, units, shots, lances, maws, dawns, swarms, nest: [...units.values()].find(isNest) || null, sun, wards: [], lastShot: last, big: lances.length + maws.length + (sun ? 1 : 0) + (ST ? 1 : 0) > 0, fx: [], ov: [], e: 0, endT: last + T.settle + (fallen ? 1500 : 0), hid, axis: [ux, uz], mid: [midX, midZ], span: Math.max(dist, sep + (big(rep.A) + big(rep.D)) * SCN), sfxT: 0, done: false };
+  return { rep, st, T, units, shots, lances, maws, dawns, swarms, gazes, eye, nest: [...units.values()].find(isNest) || null, sun, wards: [], lastShot: last, big: lances.length + maws.length + (sun ? 1 : 0) + (ST ? 1 : 0) + (GT ? 1 : 0) > 0, fx: [], ov: [], e: 0, endT: last + T.settle + (fallen ? (eye && hpPlan.get(eye.key) <= 0 ? 2600 : 1500) : 0), hid, axis: [ux, uz], mid: [midX, midZ], span: Math.max(dist, sep + (big(rep.A) + big(rep.D)) * SCN), sfxT: 0, done: false };
 }
 
 /* where a unit is now (x, y, z, yaw, size) */
@@ -11509,7 +11750,7 @@ function battlePos(B, u, t) {
   }
   if (u.prey) { const q = mawDrag(B, u, t, x, y, z, yaw, kk); if (q) return q; }
   if (u.dawns) y += dawnRaise(B, u) * kk * 0.14;
-  if (u.dieAt != null && !dawnDying(B, u)) { const d = (e - u.dieAt) / 1000; y -= d * 6; x += u.jx * d * 0.6; z += u.jz * d * 0.6; yaw += d * 0.9; }
+  if (u.dieAt != null && !u.unmade && !dawnDying(B, u) && !gazeDying(B, u)) { const d = (e - u.dieAt) / 1000; y -= d * 6; x += u.jx * d * 0.6; z += u.jz * d * 0.6; yaw += d * 0.9; }
   return [x, y, z, yaw, kk];
 }
 function battleFx(B, kind, x, y, z, o) { B.fx.push({ kind, x, y, z, t0: B.e, ...o }); }
@@ -11538,6 +11779,7 @@ function g3Battle(B, t, now) {
   if (B.maws.length) { mawDraw(B, t); mawCues(B, t); }
   if (B.sun) dawnDraw(B, t);
   if (B.nest) swarmDraw(B, t);
+  if (B.eye) gazeDraw(B, t);
   // shots
   for (const sh of B.shots) {
     if (e < sh.fire) break;
@@ -11547,7 +11789,7 @@ function g3Battle(B, t, now) {
     // muzzle: the bow of a ship, or the planet's face toward its target
     let mx, my, mz;
     if (from.planet) { const d = Math.hypot(tx - fx0, tz - fz0) || 1; mx = fx0 + (tx - fx0) / d * fk * 0.95; mz = fz0 + (tz - fz0) / d * fk * 0.95; my = fk * 0.4; }
-    else { const [hx, hz] = rotY(1, 0, fyaw); mx = fx0 + hx * fk * 0.85; mz = fz0 + hz * fk * 0.85; my = fy0; }
+    else { const [hx, hz] = rotY(1, 0, fyaw); mx = fx0 + hx * fk * 0.85; mz = fz0 + hz * fk * 0.85; my = fy0; if (from.type === 'warmind') { const P = gazePupil(B, from, t); mx = P.x; my = P.y; mz = P.z; } }
     // aim: a point on the target's hull facing the shooter (misses go wide and on)
     const dx = tx - mx, dz = tz - mz, d = Math.hypot(dx, dz) || 1, ox = -dz / d, oz = dx / d;
     let ax = tx - dx / d * tk * (to.planet ? 0.92 : 0.3), ay = to.planet ? tk * 0.3 : ty, az = tz - dz / d * tk * (to.planet ? 0.92 : 0.3);
@@ -11559,6 +11801,14 @@ function g3Battle(B, t, now) {
         sh.landed = true; if (sh.miss) continue;
         mawBite(B, sh, from, to, t);
         if (sh.dmg && to.hp > 0) { to.hp = Math.max(0, to.hp - sh.dmg); if (to.hp <= 0 && to.dieAt == null) to.dieAt = Math.max(e + 20, sh.end - 360); }
+      }
+      continue;
+    }
+    if (sh.kind === 'gaze') {
+      sh.fired = true;
+      if (!sh.landed && e >= sh.hit) {
+        sh.landed = true; if (sh.miss) continue; gazeHit(B, sh, from, to, t, ax, az);
+        if (sh.dmg && to.hp > 0) { to.hp = Math.max(0, to.hp - sh.dmg); if (to.hp <= 0 && to.dieAt == null) { if (sh.kill && !B.skipped) { to.unmade = sh; to.dieAt = e; } else to.dieAt = e + 420; } }
       }
       continue;
     }
@@ -11651,7 +11901,9 @@ function g3Battle(B, t, now) {
       if (u.hp <= 0 && !u.fell) { u.fell = true; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; battleFx(B, 'flash', x + Math.cos(a) * R * 0.9, R * 0.2, z + Math.sin(a) * R * 0.9, { s: R * 0.6, c: '#ffcf8a', d: 300, lag: i * 90 }); } battleFx(B, 'ring', x, R * 0.2, z, { s: R * 3.2, c: FCOL(u.fid), d: 800 }); sfx('boom'); }
       continue;
     }
-    if (u.dieAt != null && u.goneAt == null) {
+    if (u.unmade && u.goneAt == null && e >= Math.min(u.unmade.end, B.skipped ? B.skipE + 200 : 1e12)) u.goneAt = e;
+    if (u.dieAt != null && u.goneAt == null && gazeDying(B, u) && e - u.dieAt >= GAZE_DIE) { gazeEnd(B, u, t); u.goneAt = e; }
+    if (u.dieAt != null && u.goneAt == null && !u.unmade && !gazeDying(B, u)) {
       // a dying ship: small blasts along the hull, then it goes
       const d = e - u.dieAt, slow = dawnDying(B, u);
       if (d >= 0 && !u.pop1 && !slow) { u.pop1 = true; const [x, y, z, , kk] = battlePos(B, u, t); battleFx(B, 'flash', x + kk * 0.3, y, z - kk * 0.2, { s: kk * 0.8, c: (BOOM[u.fid] || BOOM.terran)[1], d: 180 }); }
@@ -11659,9 +11911,9 @@ function g3Battle(B, t, now) {
       if (d >= (slow ? DAWN_DIE : 360)) { if (slow) dawnNova(B, u, t); else { battleExplode(B, u, t); if (u.type === 'broodmother') broodSpill(B, u, t); } u.goneAt = e; }
     }
     if (u.goneAt != null) continue;
-    const [x, y, z, yaw, kk] = battlePos(B, u, t), dying = u.dieAt != null && e >= u.dieAt;
+    const [x, y, z, yaw, kk] = battlePos(B, u, t), dying = u.dieAt != null && e >= u.dieAt && !u.unmade;
     const eng = dying ? (Math.sin(now / 40 + u.ph) > 0 ? 0.6 : 0) : 1 + 0.8 * (1 - smooth01(B.T.close * 0.6, B.T.close * 1.2, B.e));
-    place('ship', u.fid, u.type, x, y, z, yaw, kk, { glow: u.glow == null ? 1 : u.glow, engines: eng + (u.thrust || 0), roll: dying && !dawnDying(B, u) ? (e - u.dieAt) / 500 : Math.sin(t * 0.8 + u.ph) * 0.06, now, seed: u.ph });
+    const hull = place('ship', u.fid, u.type, x, y, z, yaw, kk, { glow: u.glow == null ? 1 : u.glow, engines: eng + (u.thrust || 0), roll: u.unmade ? 0 : dying && !dawnDying(B, u) ? (e - u.dieAt) / 500   : Math.sin(t * 0.8 + u.ph) * 0.06, now, seed: u.ph }); if (u.unmade) { gazeCut(u, hull, e); continue; }
     const [qx, qy] = S(x, z, y), half = u.L * SCN * g3Scale(x, z) * 0.55;
     B.ov.push([qx, qy + half * 0.6 + 4, Math.max(18, half * 1.2), u.hp / u.max, u.fid]);
   }
@@ -11977,7 +12229,7 @@ function g3Icon(fid, type) {
   }
   const I = G3.icon, mdl = model3D('ship', fid, type);
   const mesh = new THREE.Mesh(mdl.geo, hullMaterial(HULL_KIND[fid] || 'metal'));
-  mesh.rotation.y = 0.18; mesh.scale.setScalar(1.36); I.sc.add(mesh);
+  if (type === 'warmind') { mesh.rotation.set(0, -0.95, 0.62, 'YXZ'); mesh.scale.setScalar(0.98); } else { mesh.rotation.y = 0.18; mesh.scale.setScalar(1.36); } I.sc.add(mesh);
   const r = G3.r, prev = r.getRenderTarget();
   r.setRenderTarget(I.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(I.sc, I.cam);
   r.readRenderTargetPixels(I.rt, 0, 0, 192, 144, I.buf);
@@ -11998,7 +12250,7 @@ function g3Icon(fid, type) {
    a star of the system's kind, a world, and a ship of the power involved.
    ========================================================================== */
 const ART_SHIP = { terran: 'cruiser', vrass: 'ravager', lumen: 'warden', korr: 'corsair', remnant: 'sentinel' };
-function g3Art(cv, seed, fid, starType) {
+function g3Art(cv, seed, fid, starType, ship) {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
   if (!G3.art) {
@@ -12021,17 +12273,18 @@ function g3Art(cv, seed, fid, starType) {
   const pu = A.planet.material.uniforms; pu.uStar.value.set(sx, 4, sz); pu.uTime.value = 0;
   A.planet.position.set(sx - 62 - R() * 14, -2, sz - 6); A.planet.scale.setScalar(15 + R() * 5); A.planet.rotation.y = R() * 6; A.sc.add(A.planet);
   if (A.ship) A.sc.remove(A.ship);
-  const type = ART_SHIP[fid] || 'frigate', mdl = model3D('ship', fid || 'terran', type);
+  const g = A.glow, type = ship || ART_SHIP[fid] || 'frigate', eye = type === 'warmind', mdl = model3D('ship', fid || 'terran', type);
   A.ship = new THREE.Mesh(mdl.geo, hullMaterial(HULL_KIND[fid] || 'metal'));
-  const shx = -78 + R() * 14, shz = 46, k = 19, yaw = 0.18 - R() * 0.3;
-  A.ship.position.set(shx, 10, shz); A.ship.scale.setScalar(k); A.ship.rotation.set(0.12, yaw, 0.05, 'YXZ'); A.sc.add(A.ship);
+  const shx = eye ? -24 : -78 + R() * 14, shz = eye ? 62 : 46, k = eye ? 25 : 19, yaw = eye ? -1.12 : 0.18 - R() * 0.3, roll = eye ? 0 : 0.12, pitch = eye ? 0.2 : 0.05;
+  if (eye) { A.planet.position.x -= 14; GAZE.value.set(0.66, 0.3, 0.05, 0.55); GLOOK.value.set(-0.2, 0); }   // looking out of the picture at whoever is reading; the map sets it moving again on its next frame
+  A.ship.position.set(shx, eye ? 14 : 10, shz); A.ship.scale.setScalar(k); A.ship.rotation.set(roll, yaw, pitch, 'YXZ'); if (eye) g.add(shx, 14, shz - 10, k * 3.4, ICE, 0.35, 0); A.sc.add(A.ship);
   // light
-  const g = A.glow, cd = [0, 0.27, 0.96];
+  const cd = [0, 0.27, 0.96];
   g.add(sx + cd[0] * sr, 4 + cd[1] * sr * 1.1, sz + cd[2] * sr * 1.1, sr * 2.2, col, 0.6, 1);
   g.add(sx, 4, sz, sr * 7, col, 0.45, 0); g.add(sx, 4, sz, sr * 16, col, 0.12, 0);
   g.add(sx + cd[0] * sr, 4 + cd[1] * sr * 1.1, sz + cd[2] * sr * 1.1, sr * 9, col, 0.5, 2, 0.3);
   if (fid && FACTIONS[fid] !== undefined || fid === 'remnant') {
-    const turn = hullTurn(yaw, 0.12, 0.05), [bx, by, bz] = turn(-1, 0, 0); lightModel(g, mdl, shx, 10, shz, yaw, k, 1, 0, 0, turn);
+    const turn = hullTurn(yaw, roll, pitch), [bx, by, bz] = turn(-1, 0, 0); lightModel(g, mdl, shx, eye ? 14 : 10, shz, yaw, k, 1, 0, 0, turn);
     const P = PAL[fid] || PAL.terran;
     for (const [ex, ey, ez, er] of mdl.eng) {
       const [rx, ry, rz] = turn(ex, ey, ez), wx = shx + rx * k, wy = 10 + ry * k, wz = shz + rz * k, half = 0.83 * k;

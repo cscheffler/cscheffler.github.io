@@ -419,6 +419,79 @@ img.sprite { display: block; width: 30px; height: 22px; object-fit: contain; }
 .t-row .diff { display: flex; flex-direction: column; gap: 6px; }
 .t-row .diff span { color: var(--mist); font-size: var(--t-small); }
 
+/* ---------- fleet gallery: the whole plate takes on the colours of the power on show ---------- */
+#gallery {
+  position: fixed; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 390px); grid-template-rows: auto minmax(0, 1fr); gap: 0 12px; touch-action: pan-y;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  --ink: #0b1b35; --ink-2: #10244a; --ink-3: #1b3868; --rule: #35598f; --mist: #a3b5d4; --dim: #7f93b8;
+}
+#gallery[hidden] { display: none; }
+#gallery.f-vrass { --ink: #260a15; --ink-2: #3a1020; --ink-3: #571a30; --rule: #7d2f47; --mist: #dba9b3; --dim: #b98391; }
+#gallery.f-lumen { --ink: #160f38; --ink-2: #221955; --ink-3: #34287a; --rule: #5546a3; --mist: #b9afe4; --dim: #968bc8; }
+#gallery.f-remnant { --ink: #1a160f; --ink-2: #2b251a; --ink-3: #453c2b; --rule: #766a50; --mist: #cdc2a9; --dim: #a89d84; }
+#gallery.f-korr { --ink: #07221e; --ink-2: #0d342e; --ink-3: #174e45; --rule: #2b7365; --mist: #97c7ba; --dim: #75a598; }
+.g-top { grid-column: 1; display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.g-top h1 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 30px; line-height: 1; white-space: nowrap; }
+.g-top .btn { min-height: 44px; background: color-mix(in srgb, var(--ink) 80%, transparent); }
+.g-top .g-sound { margin-left: auto; min-width: 104px; justify-content: center; }
+.g-tabs { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.g-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; padding: 4px 2px; border: 1px solid var(--rule); border-radius: 2px; background: color-mix(in srgb, var(--ink) 84%, transparent); color: var(--fc); cursor: pointer; font-size: var(--t-label); }
+.g-tabs button svg { width: 20px; height: 20px; }
+.g-tabs button:hover { border-color: var(--fc); }
+.g-tabs button.on { background: var(--fc); border-color: var(--fc); color: var(--ink); font-weight: 700; }
+#gallery :is(button):focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.g-view { grid-column: 1; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.g-arrow { position: absolute; top: 46%; width: 56px; height: 72px; margin-top: -36px; padding: 0; border: 1px solid var(--rule); border-radius: 2px; background: color-mix(in srgb, var(--ink) 72%, transparent); color: var(--accent); cursor: pointer; }
+.g-arrow:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.g-arrow svg { width: 28px; height: 28px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.g-arrow.prev { left: 0; } .g-arrow.next { right: 0; }
+.g-strip { display: flex; gap: 4px; max-width: 100%; }
+.g-strip button { width: 70px; height: 54px; flex: 0 1 auto; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-bottom: 2px solid var(--rule); border-radius: 2px; background: color-mix(in srgb, var(--ink) 72%, transparent); cursor: pointer; }
+.g-strip button img { width: 56px; height: 41px; filter: brightness(1.25); }
+.g-strip button:hover { border-color: var(--mist); }
+.g-strip button.on { border-color: var(--accent); background: var(--ink-3); }
+.g-plate { grid-column: 2; margin-top: 8px; align-self: start; max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px; border: 1px solid var(--rule); border-top: 3px solid var(--accent); border-radius: 2px; background: color-mix(in srgb, var(--ink-2) 93%, transparent); display: flex; flex-direction: column; gap: 14px; }
+.g-name h2 { margin: 4px 0 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(36px, 3.6vw, 50px); line-height: .95; color: var(--accent); }
+.g-desc { margin: 0; font-family: var(--f-display); font-size: 18px; line-height: 1.3; text-wrap: pretty; }
+.g-stats, .g-facts { margin: 0; display: grid; gap: 10px; }
+.g-stat { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: start; }
+.g-stat dt, .g-facts dt { color: var(--mist); font-size: var(--t-small); line-height: 20px; }
+.g-stat dd, .g-facts dd { margin: 0; }
+.g-stat dd { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 6px; align-items: center; }
+.g-stat b { font-size: 17px; line-height: 20px; font-weight: 700; }
+.g-bar { display: flex; gap: 2px; height: 10px; } .g-bar i[style$=":0"] { display: none; }
+.g-bar i { flex: 1; background: color-mix(in srgb, var(--rule) 55%, transparent); border-radius: 1px; }
+.g-bar i.on { background: var(--accent); }
+.g-stat small { grid-column: 2; font-size: var(--t-fine); color: var(--dim); line-height: 1.5; }
+.g-traits { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px; }
+.g-traits li { padding: 4px 8px; border-radius: 2px; background: var(--ink-3); color: var(--bone); font-size: var(--t-small); line-height: 1.3; }
+.g-facts { border-top: 1px solid var(--rule); padding-top: 12px; gap: 5px; }
+.g-facts div { display: grid; grid-template-columns: 98px minmax(0, 1fr); }
+.g-facts dd span { margin-right: 14px; white-space: nowrap; }
+.g-facts dd { font-size: var(--t-small); line-height: 20px; }
+.g-flat { position: absolute; inset: 0 70px 60px; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; color: var(--mist); }
+.g-flat img { width: min(60%, 320px); } .g-flat p { margin: 0; max-width: 34ch; }
+/* held upright: the ship above, its plate below */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 560px) {
+  #gallery { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(190px, 1fr) auto; gap: 8px; padding-inline: max(12px, env(safe-area-inset-left, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .g-top, .g-tabs, .g-view, .g-plate { grid-column: 1; }
+  .g-top { min-height: 44px; gap: 10px; } .g-top h1 { font-size: 25px; } .g-top .g-sound { min-width: 92px; }
+  .g-tabs button { min-height: 46px; gap: 1px; } .g-tabs button svg { width: 16px; height: 16px; }
+  .g-arrow { top: auto; bottom: 52px; margin: 0; width: 64px; height: 46px; }
+  .g-strip button { width: 58px; height: 44px; } .g-strip button img { width: 48px; height: 35px; }
+  .g-plate { margin: 0; padding: 12px 14px; gap: 9px; height: min(45dvh, 400px); max-height: none; }
+  .g-name { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-direction: row-reverse; } .g-name h2 { font-size: 34px; margin: 0; } .g-name .eyebrow { white-space: nowrap; }
+  .g-desc { font-size: 16px; line-height: 1.25; }
+  .g-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; } .g-stat { grid-template-columns: minmax(0, 1fr); } .g-stat dt { line-height: 1.3; } .g-stat dd { grid-template-columns: 24px minmax(0, 1fr); } .g-stat small { grid-column: 1 / -1; }
+  .g-facts { padding-top: 8px; gap: 2px; }
+}
+/* a phone on its side */
+@media (max-height: 520px) and (orientation: landscape) {
+  #gallery { grid-template-columns: minmax(0, 1fr) 300px; } .g-top h1 { font-size: 24px; } .g-tabs button { min-height: 44px; } .g-tabs button svg { width: 15px; height: 15px; }
+  .g-plate { padding: 12px 14px; gap: 9px; } .g-name h2 { font-size: 32px; } .g-desc { font-size: 16px; } .g-strip button { height: 44px; width: 54px; }
+}
+@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) { .g-plate { height: 310px; } }
+
 /* ---------- tutorials ---------- */
 .t-sub { margin: 0; color: var(--mist); max-width: 62ch; font-size: var(--t-body); }
 .tcard { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 2px; background: color-mix(in srgb, var(--ink-2) 92%, transparent); border: 1px solid var(--rule); }
@@ -664,6 +737,7 @@ img.sprite { display: block; width: 30px; height: 22px; object-fit: contain; }
 </div>
 
 <div id="title" hidden><div class="t-inner"></div></div>
+<div id="gallery" hidden></div>
 <div id="modal" hidden><div class="card reg" role="dialog" aria-modal="true"></div></div>
 
 <script src="vendor/three.min.js"></script>
@@ -4978,12 +5052,47 @@ const BROOD_SFX = (() => {
     }),
   };
 })();
+/* The line ships' guns. A battle fires dozens of these, so each is short and dry, about as loud as a
+   Lattice beam, and no two are quite alike. The same few recordings serve every hull: a big ship's are played back lower (see playBig). */
+const GUN_SFX = {
+  /* Compact: a rail slug. A crack, the weight of it leaving, and a breath of hot air */
+  railFire(a) {
+    const G = lanceRoom(a, 'ray'), p = 0.92 + Math.random() * 0.16;
+    lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 3000 * p], [0.07, 900 * p]], q: 0.6, g: [[0, 0.0001], [0.0025, 1.5], [0.02, 0.5], [0.09, 0.0001]] });
+    lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 950 * p], [0.14, 240 * p]], q: 0.8, g: [[0, 0.0001], [0.004, 2.4], [0.16, 0.0001]] });
+    lanceVoice(a, G, { f: [[0, 158 * p], [0.12, 56]], g: [[0, 0.0001], [0.004, 0.34], [0.2, 0.0001]], bus: 'clean' });
+    lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 1300 * p], [0.32, 420]], q: 0.7, g: [[0, 0.0001], [0.03, 0.14], [0.34, 0.0001]] });
+  },
+  /* Syndicate: a missile leaving a rusty tube. A kick, then the motor catches and tears away */
+  missileFire(a) {
+    const G = lanceRoom(a, 'ray'), p = 0.92 + Math.random() * 0.16, c = 0.03 + Math.random() * 0.02;
+    lanceVoice(a, G, { f: [[0, 104 * p], [0.14, 46]], g: [[0, 0.0001], [0.006, 0.129], [0.2, 0.0001]], bus: 'clean' });
+    lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 420], [0.04, 900 * p], [0.1, 300]], q: 1.2, g: [[0, 0.0001], [0.004, 0.782], [0.09, 0.0001]] });
+    lanceVoice(a, G, { w: 'brown', lp: [[0, 360], [0.12, 2300 * p], [0.6, 420]], g: [[0, 0.0001], [0.06, 0.69], [0.2, 0.414], [0.62, 0.0001]], tr: [34, 22, 0.55, 'triangle'], at: c });
+    lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 900], [0.14, 2500 * p], [0.62, 700]], q: 0.7, g: [[0, 0.0001], [0.07, 0.166], [0.64, 0.0001]], at: c });
+  },
+  /* Brood: something spat. Muscle clenching, then a wet rush */
+  sporeFire(a) {
+    const G = lanceRoom(a, 'ray'), p = 0.9 + Math.random() * 0.2;
+    lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 240], [0.07, 1500 * p], [0.26, 230]], q: 1.7, g: [[0, 0.0001], [0.035, 4], [0.28, 0.0001]], tr: [31, 15, 0.8, 'triangle'] });
+    lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 1700 * p], [0.16, 420]], q: 1.2, g: [[0, 0.0001], [0.008, 1.09], [0.17, 0.0001]], tr: [47, 24, 0.7, 'triangle'], at: 0.045 });
+    lanceVoice(a, G, { f: [[0, 124 * p], [0.16, 50]], g: [[0, 0.0001], [0.02, 0.2], [0.22, 0.0001]], bus: 'clean' });
+  },
+  /* the precursors: no breath and no fire in it, only a cold, heavy pulse from something very old */
+  eyeFire(a) {
+    const G = lanceRoom(a, 'ray'), p = 0.94 + Math.random() * 0.12;
+    lanceVoice(a, G, { w: 'brown', ft: 'bandpass', lp: [[0, 620 * p], [0.36, 190]], q: 0.9, g: [[0, 0.0001], [0.006, 1.32], [0.14, 0.715], [0.4, 0.0001]], tr: [54, 33, 0.9, 'triangle'] });
+    lanceVoice(a, G, { w: 'white', ft: 'bandpass', lp: [[0, 2500 * p], [0.24, 1000]], q: 0.9, g: [[0, 0.0001], [0.004, 0.33], [0.26, 0.0001]], tr: [54, 33, 0.9, 'triangle'] });
+    lanceVoice(a, G, { f: [[0, 98 * p], [0.34, 58]], g: [[0, 0.0001], [0.008, 0.187], [0.42, 0.0001]], bus: 'clean' });
+  },
+};
 /* ---------- recordings ----------
    No big sound is ever built while you listen: dozens of voices and a long echo are too much for a phone that is also
    drawing a battle, and it drops pieces, which you hear as pops. Each one is rendered ahead, quietly, in the background,
    and then only played back. ks lists the lengths to record for sounds that have one; takes how many variants to make. */
 const RECIPE = {
   hit: { set: 'all', takes: 4, secs: () => 0.3 }, boom: { set: 'all', takes: 3, secs: () => 0.75 },
+  railFire: { set: 'guns', takes: 3, vary: true, secs: () => 0.95 }, missileFire: { set: 'guns', takes: 3, vary: true, secs: () => 1.15 }, sporeFire: { set: 'guns', takes: 3, vary: true, secs: () => 0.9 }, eyeFire: { set: 'guns', takes: 3, vary: true, secs: () => 1 },
   wardenBeam: { set: 'rays', takes: 4, secs: () => 1.5 }, seraphBeam: { set: 'rays', takes: 4, secs: () => 1.5 },
   lanceCharge: { set: 'lance', ks: [1.15, 0.56], secs: k => k + 0.1 }, lance: { set: 'lance', secs: () => 2.6 }, lanceTail: { set: 'lance', secs: () => 6.2 },
   grapple: { set: 'maw', secs: () => 2 }, chomp: { set: 'maw', takes: 3, secs: () => 2 }, swallow: { set: 'maw', secs: () => 3 },
@@ -4994,7 +5103,7 @@ const RECIPE = {
   novaRise: { set: 'nova', secs: () => 1.8 }, nova: { set: 'nova', secs: () => 2.6 }, forge: { set: 'nova', secs: () => 1.4 },
 };
 /* stand-ins for the few seconds before a set is ready: plain sounds of a handful of parts ('' for none) */
-const STAND_IN = { grapple: 'hit', mawHook: 'hit', mawBite: 'boom', chomp: 'hit', swallow: 'boom', lanceTail: '', swarmLaunch: 'hit', swarmBite: 'hit', broodDeath: 'boom', swarmSwell: '' };
+const STAND_IN = { grapple: 'hit', mawHook: 'hit', mawBite: 'boom', chomp: 'hit', swallow: 'boom', lanceTail: '', swarmLaunch: 'hit', swarmBite: 'hit', broodDeath: 'boom', swarmSwell: '', railFire: '', missileFire: '', sporeFire: '', eyeFire: '' };
 /* a context that says what time it is and where sound should go; with recording set, the full echo is built */
 const soundDesk = (a, now, out, recording) => new Proxy(a, { get(o, p) { if (p === 'currentTime') return now(); if (p === 'destination') return out; if (p === 'recording') return recording; const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; } });
 /* record a whole set in one pass, one sound after another with room for each echo to die, then cut it up */
@@ -5006,7 +5115,7 @@ function recordSet(set, rate) {
   return M.job = new Promise(done => setTimeout(() => {   // a breath between the heavy steps, so the chart doesn't hitch
     const fail = () => { M.sets[set] = 'failed'; M.job = null; done(); };
     try {
-      const gap = set === 'all' || set === 'nova' ? 0.1 : 1.4; let t = 0.05; for (const x of list) { x.at = t; t += x.secs + gap; }
+      const gap = set === 'all' || set === 'nova' ? 0.1 : set === 'guns' ? 0.5 : 1.4; let t = 0.05; for (const x of list) { x.at = t; t += x.secs + gap; }
       const off = new OfflineAudioContext(gap > 1 ? 2 : 1, Math.ceil(t * rate), rate), kept = [SFX.rig, SFX.lance]; let now = 0; const desk = soundDesk(off, () => now, off.destination, true);
       try { for (const x of list) { now = x.at; sfxSynth(desk, x.name, x.k); } } finally { [SFX.rig, SFX.lance] = kept; SFX.oroom = SFX.nest = null; }
       off.startRendering().then(b => {
@@ -5021,11 +5130,11 @@ function recordSet(set, rate) {
   }, 60));
 }
 /* called now and then between battles: what will this game need next? A flagship's set is made once anyone can build it */
-function recordNext(st) {
+function recordNext(st, need) {
   if (!UI.prefs.sound || !st || !st.ships || SFX.rec && SFX.rec.job || typeof AudioBuffer !== 'function') return;
   if (!SFX.rate || SFX.ctx) SFX.rate = SFX.ctx ? SFX.ctx.sampleRate : (() => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), r = a.sampleRate; a.close(); return r; } catch (e) { return 0; } })();
   if (!SFX.rate) return; const sets = SFX.rec && SFX.rec.rate === SFX.rate ? SFX.rec.sets : {}, has = t => st.ships.some(s => s.type === t), can = t => has(t) || Object.keys(st.factions).some(f => hasTech(st, f, t)), big = [['lance', 'dreadnought'], ['maw', 'juggernaut'], ['organ', 'archon'], ['brood', 'broodmother']];
-  const want = ['all', ...big.filter(x => has(x[1])).map(x => x[0]), ...(st.factions.lumen ? ['rays'] : []), ...big.filter(x => can(x[1])).map(x => x[0]), 'nova'].find(x => !sets[x]); if (want) recordSet(want, SFX.rate);
+  const want = (need || ['all', 'guns', ...big.filter(x => has(x[1])).map(x => x[0]), ...(st.factions.lumen ? ['rays'] : []), ...big.filter(x => can(x[1])).map(x => x[0]), 'nova']).find(x => !sets[x]); if (want) recordSet(want, SFX.rate);
 }
 /* where big sounds go. A phone's speaker can't play the deepest bass and crackles trying, so phones are spared it */
 function bigOut(a) {
@@ -5033,19 +5142,28 @@ function bigOut(a) {
   if (!SFX.cut || SFX.cut.a !== a) { const f = [-5.35, 2.35].map(q => { const b = a.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = 95; b.Q.value = q; return b; }); f[0].connect(f[1]).connect(a.destination); SFX.cut = { a, node: f[0] }; }
   return SFX.cut.node;
 }
+/* the four flagships, brought to one loudness: a level for each, in decibels, and on phones a lift to the part of the sound
+   their speakers can play. Lifting the bass as well would only make them crackle */
+const LEVEL = { lance: [3.8, 1.7], maw: [-2.4, 0], organ: [0, 5.2], brood: [0, 0] };
+function levelOut(a, set) {
+  const out = bigOut(a), L = LEVEL[set]; if (!L) return out;
+  if (!SFX.level || SFX.level.a !== a) SFX.level = { a }; const Q = SFX.level; if (Q[set]) return Q[set];
+  const g = a.createGain(); g.gain.value = Math.pow(10, L[0] / 20); if (out === a.destination || !L[1]) g.connect(out); else { const f = a.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 320; f.gain.value = L[1]; g.connect(f).connect(out); }
+  return Q[set] = g;
+}
 function playBig(a, name, k) {
-  const M = SFX.rec, all = M && M.rate === a.sampleRate && M.map.get(name), t = a.currentTime, out = bigOut(a);
+  const M = SFX.rec, all = M && M.rate === a.sampleRate && M.map.get(name), t = a.currentTime, out = all ? levelOut(a, RECIPE[name].set) : bigOut(a);
   if (name === 'lanceCharge' && SFX.tail) SFX.tail.gain.setTargetAtTime(0.07, t, 0.09);   // the last shot's long dark draws back while the next one builds
   if (name === 'lance') playBig(a, 'lanceTail', 1);
   if (!all) { if (!SFX.desk || SFX.desk.a !== a) SFX.desk = { a, desk: soundDesk(a, () => a.currentTime, out, false) }; const n = STAND_IN[name] ?? name; if (n) sfxSynth(SFX.desk.desk, n, k); return; }   // not recorded yet: something light, without the echo
   // the Archon's charge and collapse have to end on time, so a shorter one joins its recording part way through
-  const R = RECIPE[name], near = [...all].sort((x, y) => Math.abs(x.k - k) - Math.abs(y.k - k)), r = R.join ? all.filter(x => x.k > k - 0.06).sort((x, y) => x.k - y.k)[0] || near[0] : R.ks ? near[0] : all[M.next++ % all.length], skip = R.join ? Math.max(0, r.k - k) : 0, s = a.createBufferSource(); s.buffer = r.b;
+  const R = RECIPE[name], near = [...all].sort((x, y) => Math.abs(x.k - k) - Math.abs(y.k - k)), r = R.join ? all.filter(x => x.k > k - 0.06).sort((x, y) => x.k - y.k)[0] || near[0] : R.ks ? near[0] : all[M.next++ % all.length], skip = R.join ? Math.max(0, r.k - k) : 0, s = a.createBufferSource(); s.buffer = r.b; if (R.vary) s.playbackRate.value = k;   // a gun's k is its pitch: lower for a bigger hull
   if (skip < 0.02 && name !== 'lanceTail') s.connect(out); else { const g = a.createGain(); if (skip >= 0.02) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + Math.min(0.16, k * 0.4)); } else SFX.tail = g; s.connect(g).connect(out); }
   s.start(t, skip);
 }
 function sfx(name, k = 1) {
   const a = audio(); if (!a) return;
-  try { if (RECIPE[name]) playBig(a, name, k); else sfxSynth(a, name, k); } catch (e) { /* no sound, no matter */ }
+  try { const d = UI.gal ? galOut(a) : a; if (RECIPE[name]) playBig(d, name, k); else sfxSynth(d, name, k); } catch (e) { /* no sound, no matter */ }
 }
 /* build a sound from scratch in a context: live for small ones, and into a recording for the big ones */
 function sfxSynth(a, name, k = 1) {
@@ -5067,6 +5185,7 @@ function sfxSynth(a, name, k = 1) {
       case 'lanceTail': lanceTailSfx(a); break;
       case 'dawnCharge': case 'dawn': case 'dawnHit': case 'dawnWard': case 'dawnFall': case 'dawnNova': organSfx(a, name, k); break;
       case 'wardenBeam': case 'seraphBeam': RAY_SFX[name](a); break;
+      case 'railFire': case 'missileFire': case 'sporeFire': case 'eyeFire': GUN_SFX[name](a); break;
       case 'swarmSwell': case 'swarmLaunch': case 'swarmBite': case 'broodDeath': BROOD_SFX[name](a, k); break;
       case 'event': [660, 880, 1320].forEach((f, i) => tone(a, f, 0.7, { vol: 0.03, at: i * 0.09 })); break;
       case 'nova': noise(a, 2.4, { vol: 0.16, f0: 600, f1: 40 }); tone(a, 55, 2.2, { vol: 0.1, to: 28 }); tone(a, 880, 1.2, { vol: 0.02, at: 0.1, to: 220 }); break;
@@ -5105,7 +5224,7 @@ function resize() {
   const r = $('#stage').getBoundingClientRect();
   UI.W = Math.max(1, r.width); UI.H = Math.max(1, r.height); UI.dpr = Math.min(2, window.devicePixelRatio || 1);
   UI.cv.width = Math.round(UI.W * UI.dpr); UI.cv.height = Math.round(UI.H * UI.dpr);
-  g3Resize();
+  g3Resize(); if (UI.gal) UI.gal.rect = null;
   if (UI.st) clampCam();
 }
 function makeNoise() {
@@ -5329,10 +5448,10 @@ function frame(now) {
     for (const t of landed) for (const [type, d] of t.after || []) onEngine(type, d);
     UI.dirty = true;
   }
-  if (UI.battle) UI.battle.e += dt * battlePace(UI.battle); else if (!(UI.tick = ((UI.tick || 0) + 1) % 90) && !UI.demo) recordNext(UI.st);
+  if (UI.gal) galStep(dt); else if (UI.battle) UI.battle.e += dt * battlePace(UI.battle); else if (!(UI.tick = ((UI.tick || 0) + 1) % 90) && !UI.demo) recordNext(UI.st);
   for (const f of UI.fx) f.t += dt / f.dur;
   UI.fx = UI.fx.filter(f => f.t < 1);
-  if (UI.dirty && st && !UI.demo) {
+  if (UI.dirty && st && !UI.demo && !UI.gal) {
     UI.dirty = false;
     refreshVis(); refreshReach(); renderHUD(); renderDock(); renderPanel(); Tut.update();
     if (UI.logOpen && UI.logDirty) { UI.logDirty = false; renderLogInto(); }
@@ -5342,7 +5461,7 @@ function frame(now) {
     if (y < top || y > bot || x < 30 || x > UI.W - 30) UI.camGoal = { x: s.x, y: s.y - viewOffsetY() / vScale() };
   }
   // nothing moving: redraw at half rate to spare phone batteries
-  const busy = UI.demo || UI.battle || UI.tweens.length || UI.fx.length || UI.camGoal || now < (UI.activeUntil || 0);
+  const busy = UI.demo || UI.gal || UI.battle || UI.tweens.length || UI.fx.length || UI.camGoal || now < (UI.activeUntil || 0);
   UI.frameN = (UI.frameN || 0) + 1;
   if (busy || UI.frameN % 2 === 0) draw(now);
 }
@@ -5352,13 +5471,13 @@ function draw(now) {
   if (G3.ok) {
     c.clearRect(0, 0, UI.W, UI.H);
     if (!UI.st) return;
-    try { g3Draw(now); g3Overlay(c, now); } catch (e) { console.error(e); }
+    try { g3Draw(now); if (!UI.gal) g3Overlay(c, now); } catch (e) { console.error(e); }
     return;
   }
   if (G3.cv) G3.cv.style.display = 'none';
   c.fillStyle = C.ink; c.fillRect(0, 0, UI.W, UI.H);
   const st = UI.st; if (!st) return;
-  drawBgStars(c, now);
+  drawBgStars(c, now); if (UI.gal) return;
   drawChart(c);
   drawTerritory(c);
   drawLanes(c, now);
@@ -5856,6 +5975,7 @@ function onKey(e) {
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (!$('#modal').hidden) { if (e.key === 'Escape' && !Modal.blocking) Modal.close(); return; }
+  if (UI.gal) { galKey(e); return; }
   if (UI.battle) { const b = UI.battle.keys && UI.battle.keys(e.key); if (b) e.preventDefault(); return; }
   if (!UI.st || UI.demo) return;
   const onButton = tag === 'BUTTON';
@@ -5940,6 +6060,7 @@ function bindChrome() {
   $('#panel').addEventListener('click', onPanelClick);
   $('#modal').addEventListener('click', onModalClick);
   $('#title').addEventListener('click', onTitleClick);
+  $('#gallery').addEventListener('click', onGalleryClick); for (const n of ['pointerdown', 'pointerup']) $('#gallery').addEventListener(n, galSwipe);
   $('#coach').addEventListener('click', e => Tut.onClick(e));
 }
 function renderHUD() {
@@ -6756,6 +6877,197 @@ async function showGameOver(res) {
 }
 
 /* ==========================================================================
+   THE FLEET GALLERY. Every ship of every power, and the precursor machines, one at a time, weakest first.
+   Each is staged on its own patch of space with the battle's own code: it flies a lap,
+   comes round and fires on a target (a precursor hulk, or for the precursors an intruder) with the weapon and sound it has in the
+   game. Scouts and colony ships, which carry no guns, do their own jobs instead.
+   ========================================================================== */
+const GAL_SKY = { terran: ['#5b8fe6', 0.5], vrass: ['#e0385c', 0.92], lumen: ['#8257ff', 0.85], korr: ['#1fc09a', 0.92], remnant: ['#b79a68', 0.9] };   // the colour each power's corner of space glows
+const GAL_PLANET = { terran: 'yellow', vrass: 'nebula', lumen: 'blue', korr: 'red', remnant: 'relic' }, GAL_FIDS = ['terran', 'vrass', 'lumen', 'korr', 'remnant'];
+/* where the precursor machines are met, and what beating them is worth */
+const GAL_FOUND = { sentinel: ['Guards lonely systems in most scenarios', '3 renown and salvage, if you attack'], colossus: ['The Precursor Gate, sealed vaults and strongholds', '3 renown and salvage, if you attack'], warmind: ['The Awakening, once round 26 comes', '20 renown, or half if it attacked you'] };
+const GAL_SET = { sentinel: 'guns', colossus: 'guns', warmind: 'guns', dreadnought: 'lance', juggernaut: 'maw', archon: 'organ', broodmother: 'brood', warden: 'rays', seraph: 'rays' };   // which recordings a ship needs before it opens fire
+const GAL_HINT = { scout: 'Scout', colony: 'Colony ship', war: 'Warship' };
+/* the same measure the rival commanders use to judge a fleet */
+const galPower = d => d.atk * 1.2 + d.hp * 0.6 + (d.shield || 0) * 1.8 + (d.first ? d.atk * 0.5 : 0);
+const galFleet = fid => Object.entries(factionDef(fid).units).map(([type, d], i) => ({ type, d, i })).sort((a, b) => galPower(a.d) - galPower(b.d) || a.i - b.i);
+const GAL_MAX = (() => { const L = GAL_FIDS.flatMap(f => Object.values(factionDef(f).units)), m = k => Math.max(...L.map(d => d[k] || 0)); return { atk: m('atk'), hp: m('hp'), shield: m('shield'), move: m('move') }; })();
+
+function openGallery(fid) {
+  stopDemo(); $('#app').classList.add('demo'); $('#title').hidden = true; $('#gallery').hidden = false;
+  UI.tweens = []; UI.fx = []; UI.battle = null; UI.hideCount.clear(); UI.viewer = null; UI.sel = null;
+  UI.st = { gallery: true, systems: [{ id: 0, x: -1e5, y: 0, star: 'yellow', lanes: [], worm: [], name: '' }], ships: [], factions: {}, order: [], map: { w: 100, h: 100 }, vars: {}, rules: {} };
+  resize(); UI.gal = { at: {}, fid: null, n: 0, seq: 0, cam: null, clock: 0, wait: 0 }; galFaction(fid || UI.galLast || 'terran');
+  setTimeout(() => { const b = $('#gallery [data-g="next"]'); if (b) b.focus({ preventScroll: true }); }, 40);
+}
+function closeGallery() {
+  const g = UI.gal; if (!g) return; galHush(g, 0.15); UI.gal = null; $('#gallery').hidden = true;
+  if (G3.ok) { G3.cam.clearViewOffset(); G3.key[0] = NaN; G3.bg.material.uniforms.uTint.value.w = 0; if (G3.novaLight) G3.novaLight.intensity = 0; }
+  showTitle('home'); const b = $('#title [data-t="gallery"]'); if (b) b.focus({ preventScroll: true });
+}
+function galFaction(fid) { const g = UI.gal; g.fid = UI.galLast = fid; g.list = galFleet(fid); galShip(g.at[fid] || 0); }
+function galStepShip(d) { const g = UI.gal; galShip((g.i + d + g.list.length) % g.list.length); }
+/* put a ship on the stage */
+function galShip(i) {
+  const g = UI.gal, { type, d } = g.list[i]; galHush(g, 0.12);
+  Object.assign(g, { i, type, d, L: shipLen3(type), phase: 'fly', t: 0, first: true, B: null, ph: 2 + i, job: null, wait: 0, founded: 0 }); g.at[g.fid] = i;
+  if (d.atk > 0) { const f = UI.prefs.fast; UI.prefs.fast = false; try { galPlan(g); } finally { UI.prefs.fast = f; } } else { g.x0 = -g.L * 1.4; g.z0 = 0; g.sep = g.L * 2.8; }
+  g.cam = null; renderGallery(); if (G3.ok) sfx('move');
+}
+/* the next firing run: a battle the engine never fought, against something that stands still for it */
+function galPlan(g) {
+  const { d, L, fid, type } = g, old = fid === 'remnant', foe = old ? 'korr' : 'remnant', tt = old ? { sentinel: 'corsair', colossus: 'breaker', warmind: 'mothership' }[type] : L >= 27 ? 'colossus' : 'sentinel', LT = g.LT = shipLen3(tt), n = d.flagship ? 2 : 3, h = Math.max(1, Math.round(d.atk * HIT)), id = 900001 + 2 * g.seq++, ab = d.shield || 0;
+  const round = r => ({ r, aHits: h, dHits: 99, Aabs: ab, Dabs: 0, Admg: [], Ddmg: [[id + 1, h]], Akill: [], Dkill: [] });
+  g.sep = L + LT + clamp(L * 1.3, 18, 42);
+  const B = g.B = battleBegin({ sys: 0, stage: g.sep, att: fid, def: foe, A: [{ id, type, fid, hp: d.hp, max: d.hp }], D: [{ id: id + 1, type: tt, fid: foe, hp: h * n, max: h * n }], rounds: Array.from({ length: n }, (_, r) => round(r + 1)) });
+  const u = g.u = B.units.get('A' + id), v = B.units.get('D' + (id + 1));
+  Object.assign(u, { ph: g.ph, by: 7, sx: u.bx, sz: u.bz, syaw: u.byaw }); Object.assign(v, { by: 7, sx: v.bx + LT * 7, sz: v.bz - LT * 4, syaw: v.byaw }); g.x0 = u.bx; g.z0 = u.bz;
+}
+/* is everything this ship will play recorded yet? If not, it holds station a little longer rather than fire in silence */
+function galReady(g) {
+  if (!UI.prefs.sound || g.wait > 14000 || typeof AudioBuffer !== 'function') return true; const S = SFX.rec && SFX.rec.sets || {}, ok = k => S[k] === 'done' || S[k] === 'failed';
+  return ok('all') && ok(GAL_SET[g.type] || 'guns');
+}
+const galLap = g => 2700 + g.L * 72, GAL_IN = 1000, GAL_JOB = 5200;
+function galStep(dt) {
+  const g = UI.gal; if (!G3.ok) return; g.n++; g.dt = dt; g.clock += dt; g.t += dt;
+  if (!(g.n % 20)) recordNext(UI.st, ['all', 'guns', ...(g.fid === 'lumen' ? ['rays'] : []), ...galFleet(g.fid).filter(x => x.d.flagship).map(x => GAL_SET[x.type])]);
+  if (g.phase === 'fly' && g.t >= galLap(g) + (g.first ? GAL_IN : 0)) {
+    if (g.d.atk <= 0) { g.phase = 'job'; g.t = 0; g.job = { n: 0 }; } else if (galReady(g)) { g.phase = 'fight'; g.t = 0; } else g.wait += dt;
+  } else if (g.phase === 'fight') { g.B.e += dt; if (g.B.e >= g.B.endT) { const f = UI.prefs.fast; UI.prefs.fast = false; try { galPlan(g); } finally { UI.prefs.fast = f; } g.phase = 'fly'; g.t = 0; g.first = false; sfx('move'); } }
+  else if (g.phase === 'job' && g.t >= GAL_JOB) { g.phase = 'fly'; g.t = 0; g.first = false; sfx('move'); }
+}
+/* one lap: out, round toward the viewer and back to where it started */
+function galPose(g, t) {
+  const L = g.L, t1 = g.t - (g.first ? GAL_IN * 0.8 : 0), u = g.phase === 'fly' ? clamp(t1 / galLap(g), 0, 1) : 1, s = u * u * (3 - 2 * u), v = 4 * u * (1 - u), f = TAU * s, A = L * 1.95, W = L * 1.35, c = Math.cos(f), q = Math.sin(f);
+  const come = g.first && g.phase === 'fly' ? Math.pow(1 - clamp(g.t / (GAL_IN * 1.5), 0, 1), 3) : 0, hold = g.phase === 'fly' && g.first ? smooth01(0, 0.2, u) * 0 : 1 - smooth01(0, 0.25, u);
+  const x = g.x0 + A * q - come * L * 9, z = g.z0 + W * (1 - c) + (g.phase === 'fly' && !g.first ? hold * Math.sin(t * 0.7 + g.ph) * 1.6 : 0), hy = L * 0.4;
+  return { x, y: 7 + Math.sin(t * 1.1 + g.ph) + hy * Math.sin(f / 2) ** 2, z, yaw: u > 0 && u < 1 ? Math.atan2(-W * q, A * c) : 0, roll: (0.2 + 6 / L) * Math.sin(f / 2) ** 2 * Math.min(1, v * 1.6), pitch: 0.12 * Math.sin(f) * v, eng: 1 + 1.3 * v + come * 4 };
+}
+/* the stage camera: it frames the ship for its lap and the pair of them for the attack, and never quite stands still */
+function galCam() {
+  const g = UI.gal; if (G3.key[0] === 'gal' + g.n) return; G3.key[0] = 'gal' + g.n;
+  const t = g.clock / 1000, P = g.pose, R = g.rect || galRect(g), tan = Math.tan(FOV * Math.PI / 360), tall = R.w < R.h * 1.15, fit = (w, h) => Math.max(w * UI.H / (2 * tan * R.w), h * UI.H / (2 * tan * R.h)), sf = Math.pow(38 / g.L, 0.2), LT = g.LT || 12;
+  const duo = g.phase !== 'fly' || g.t > galLap(g) + (g.first ? GAL_IN : 0) - 700, calm = CALM.matches ? 0 : 1, yaw = (tall ? 0.78 : 0.42) + calm * 0.2 * Math.sin(t * 0.23 + 1), tilt = 0.4 + calm * 0.07 * Math.sin(t * 0.17), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const span = (g.sep + g.L + LT) * cy + g.L * 1.2 * sy, lap = fit(g.L * (tall ? 4 : 5.5) * sf, g.L * 3.1 * sf), both = fit(g.d.atk > 0 ? span * (tall ? 1.14 : 1.24) : g.L * 7.2, g.L * 3.1);
+  const want = duo ? { x: g.d.atk > 0 ? 0 : g.L * 0.2, y: 7, z: g.z0 * 0.5, d: both } : { x: g.x0 + (P.x - g.x0) * 0.7, y: 7 + (P.y - 7) * 0.5, z: g.z0 + (P.z - g.z0) * 0.5, d: lap };
+  if (!g.cam) { g.cam = { x: g.x0, y: 7, z: g.z0, d: lap }; g.far = null; } else { const k = 1 - Math.exp(-g.dt / (duo ? 620 : 480)); for (const i of ['x', 'y', 'z', 'd']) g.cam[i] += (want[i] - g.cam[i]) * k; }
+  const C = g.cam, cam = G3.cam, d = C.d, ox = -sy * Math.cos(tilt), oy = Math.sin(tilt), oz = cy * Math.cos(tilt); let jx = 0, jy = 0;
+  const Q = g.phase === 'fight' && g.B.shake, sd = Q ? g.B.e - Q.t : 1e9; if (calm && sd >= 0 && sd < 650) { const a = Math.pow(1 - sd / 650, 2) * d * 0.006 * Q.a; jx = (Math.random() - 0.5) * a * 2; jy = (Math.random() - 0.5) * a * 2; }
+  cam.aspect = UI.W / UI.H; cam.near = Math.max(1, d * 0.05); cam.far = d * 6 + 4000; cam.position.set(C.x + ox * d + jx, C.y + oy * d + jy, C.z + oz * d + jx); cam.lookAt(C.x + jx * 0.3, C.y + jy * 0.3, C.z);
+  cam.setViewOffset(UI.W, UI.H, UI.W / 2 - R.x, UI.H / 2 - R.y, UI.W, UI.H); cam.updateMatrixWorld(); G3.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G3.ivp.copy(G3.vp).invert(); G3.d = d;
+  if (!g.far) { const D = lap; const e = 2.9 * D * tan / UI.H, s = Math.sin(tilt); g.far = { o: [C.x - ox * D * 1.9, C.y - oy * D * 1.9, C.z - oz * D * 1.9], r: [cy, 0, sy], u: [sy * s, Math.cos(tilt), -cy * s], w: e * R.w, h: e * R.h }; }
+  UI.cam.x = yaw * 5200; UI.cam.y = tilt * 2600; UI.cam.z = 1.4;
+}
+/* the part of the screen the ship has to itself */
+function galRect(g) {
+  const v = $('#gallery .g-view').getBoundingClientRect(), s = $('#gallery .g-strip').getBoundingClientRect(), o = $('#stage').getBoundingClientRect(), low = $('#gallery .g-arrow').getBoundingClientRect().bottom > s.top - 24, h = Math.max(120, s.top - v.top - (low ? 34 : 0));   // on a phone the arrows sit under the ship, not beside it
+  return g.rect = { x: v.left - o.left + v.width / 2, y: v.top - o.top + h / 2, w: Math.max(160, v.width - (low ? 24 : 150)), h };
+}
+/* drawn in place of the chart */
+function galScene(t, now) {
+  // places far behind the ship, measured from the middle of its part of the screen: -1 to 1 spans it
+  const g = UI.gal, col = FCOL(g.fid), F = g.far, M = Math.max(F.w, F.h), far = (a, b) => [0, 1, 2].map(i => F.o[i] + F.r[i] * a * F.w + F.u[i] * b * F.h), P = g.pose, [sky, amt] = GAL_SKY[g.fid], c = new THREE.Color(sky); G3.bg.material.uniforms.uTint.value.set(c.r, c.g, c.b, amt);
+  for (const [a, b, r, al, s] of [[-0.8, 0.4, 0.95, 0.15, 1], [0.8, -0.5, 1.1, 0.13, 2.4], [1.1, 0.8, 0.8, 0.1, 5.2], [-0.5, -0.9, 0.9, 0.09, 0.4]]) { const p = far(a, b); G3.glow.add(p[0], p[1], p[2], r * M, col, al, 6, s + t * 0.008); }
+  galPlanet(g, t, far);
+  if (g.phase === 'fight') { g3Battle(g.B, t, now); G3.ov.battle = []; return; }
+  if (G3.novaLight) G3.novaLight.intensity = 0; G3.hush = 1;
+  if (g.phase === 'job') galJob(g, t, now);
+  place('ship', g.fid, g.type, P.x, P.y, P.z, P.yaw, g.L, { engines: P.eng, roll: P.roll + Math.sin(t * 0.8 + g.ph) * 0.06, pitch: P.pitch, now, seed: g.ph });
+}
+function galPlanet(g, t, far) {
+  const home = g.d.role === 'colony', s = { id: 700 + Object.keys(GAL_PLANET).indexOf(g.fid), star: GAL_PLANET[g.fid] }, pl = take('planet:gal' + s.id, () => makePlanet(s)), u = pl.material.uniforms;
+  let R, p; if (home) { R = g.L * 1.25; p = [g.x0 + g.L * 3.7, 7 - g.L * 0.15, g.z0 - g.L * 1.1]; } else { R = Math.min(g.far.w, g.far.h) * 0.36; p = far(-0.62, 0.56); }
+  pl.position.set(...p); pl.scale.setScalar(R); pl.rotation.y = t * 0.04 + 1; g.world = [...p, R];
+  u.uStar.value.set(p[0] - R * 30, p[1] + R * 26, p[2] + R * 34); u.uTime.value = t; u.uDim.value = home ? 1 : 0.55; u.uScorch.value = 0;
+  const own = (!home || g.founded > 0) && g.fid !== 'remnant'; u.uOwner.value = own ? OWNER_IDX[g.fid] || 0 : 0; u.uLevel.value = own ? (home ? 1 + g.founded * 1.4 : 3) : 0; if (own) u.uLight.value.set(OWNER_LIGHT[g.fid] || '#ffffff');
+  const W = WORLD[s.star] || {}; if (W.atmo && !W.rock) G3.glow.add(p[0], p[1], p[2], R * 1.45, W.atmo, home ? 0.22 : 0.12, 0);
+}
+/* unarmed ships at work: a scout sweeps the dark until something answers; a colony ship claims the world below it */
+function galJob(g, t, now) {
+  const J = g.job, e = g.t, P = g.pose, L = g.L, col = FCOL(g.fid);
+  if (g.d.role === 'scout') {
+    const X = g.x0 + L * 4.1, Z = g.z0 - L * 0.5;
+    for (let i = 0; i < 3; i++) {
+      const d = e - 250 - i * 850; if (d < 0) continue; if (J.n === i) { J.n++; sfx('select'); } const q = d / 1500; if (q >= 1) continue; const r = L * (0.6 + 5.2 * Math.sqrt(q)), a = Math.pow(1 - q, 1.4);
+      G3.lines.ring(P.x, P.z, r, col, 0.9 * a, 2.4); G3.lines.ring(P.x, P.z, r * 0.94, col, 0.25 * a, 8); G3.glow.add(P.x + L * 0.5, P.y, P.z, L * (0.5 + q), col, 0.5 * a * a, 1);
+    }
+    const f = smooth01(2900, 3500, e) * (1 - smooth01(GAL_JOB - 500, GAL_JOB, e)); if (f > 0) {
+      if (J.n === 3) { J.n++; sfx('event'); } const k = L * 0.5 * f, y = 7 + Math.sin(t * 1.3) * L * 0.05; place('struct', 'remnant', 'anomaly', X, y, Z, t * 0.5, k, {});
+      G3.glow.add(X, y, Z, L * 1.5, '#8fefff', 0.45 * f, 0); G3.glow.add(X, y, Z, L * 3.4 * (1 - Math.exp(-(e - 2900) / 260)), '#8fefff', 0.6 * Math.exp(-(e - 2900) / 420), 5); G3.lines.ring(X, Z, L * 0.95, '#8fefff', 0.6 * f, 1.8, { dash: [6, 6, 0.6] });
+    }
+    return;
+  }
+  const [x, y, z, R] = g.world, q = smooth01(500, 2300, e), dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1, bx = P.x + L * 0.75, hx = x - dx / d * R * 0.96, hz = z - dz / d * R * 0.96;
+  if (e > 400 && e < 2500) {   // pods going down
+    if (!J.n) { J.n = 1; sfx('build'); } for (let i = 0; i < 9; i++) { const w = (e - 400 - i * 170) / 700; if (w <= 0 || w >= 1) continue; const a = i * 2.4, tx = hx + Math.cos(a) * R * 0.4, ty = y + Math.sin(a) * R * 0.4, px = bx + (tx - bx) * w, py = P.y + (ty - P.y) * w + Math.sin(w * Math.PI) * L * 0.25, pz = P.z + (hz - P.z) * w; G3.glow.add(px, py, pz, L * 0.07, '#fff4dc', 0.95, 1); G3.glow.add(px - L * 0.12, py, pz, L * 0.1, col, 0.8, 3, 0, [1, 0, 0], 2.5); }
+  }
+  if (q > 0) G3.lines.ring(x, z, R * (1.1 + 0.9 * q), col, 0.8 * q * (1 - smooth01(GAL_JOB - 700, GAL_JOB, e)), 2.2);
+  g.founded = smooth01(2200, 3600, e) * (e < GAL_JOB - 60 ? 1 : 0); if (e > 2300) { if (J.n === 1) { J.n = 2; sfx('claim'); } const w = e - 2300; G3.glow.add(x, y, z, R * (1 + 1.6 * (1 - Math.exp(-w / 300))), col, 0.8 * Math.exp(-w / 500), 5); G3.glow.add(x, y, z, R * 1.6, col, 0.3 * Math.exp(-w / 900) + 0.1, 0); }
+}
+/* ---------- its sound ----------
+   Everything the stage plays goes through one fader, so moving on to the next ship doesn't leave the last one roaring. */
+function galOut(a) {
+  const g = UI.gal; if (!g.out || g.out.a !== a) { const m = a.createGain(); m.connect(a.destination); g.out = { a, m, desk: soundDesk(a, () => a.currentTime, m) }; } return g.out.desk;
+}
+function galHush(g, secs) {
+  const o = g.out; if (!o) return; g.out = null; try { const t = o.a.currentTime; o.m.gain.setValueAtTime(1, t); o.m.gain.linearRampToValueAtTime(0, t + secs); setTimeout(() => o.m.disconnect(), secs * 1000 + 120); } catch (e) { /* already gone */ }
+}
+/* ---------- the plate beside it ---------- */
+function galBar(label, v, max, note) {
+  return `<div class="g-stat"><dt>${label}</dt><dd><b class="num">${v}</b><span class="g-bar" aria-hidden="true">${max > 12 ? `<i class="on" style="flex:${v}"></i><i style="flex:${max - v}"></i>` : Array.from({ length: max }, (_, i) => `<i${i < v ? ' class="on"' : ''}></i>`).join('')}</span>${note ? `<small>${note}</small>` : ''}</dd></div>`;
+}
+function renderGallery() {
+  const g = UI.gal, D = factionDef(g.fid), old = GAL_FOUND[g.type], { type, d } = g.list[g.i], el = $('#gallery'), T = d.req && techDef(g.fid, d.req), deep = T && T.deep, n = g.list.length;
+  el.className = 'f-' + g.fid; document.documentElement.style.setProperty('--accent', D.color);
+  const traits = [d.flagship && 'Flagship', d.first && 'Strikes first', d.siege && 'Siege guns', d.regen && `Regrows ${d.regen} health a turn`, d.spawn && `Hatches ${d.spawn.n} ${D.units[d.spawn.type].name}s a turn`, d.yard && 'Builds ships', d.aura && (d.aura.atk ? `Fleet +${d.aura.atk} attack` : `Fleet +${d.aura.shield} shield`), d.role === 'scout' && 'Sees two jumps', d.role === 'colony' && 'Founds colonies', type === 'mothership' && 'Mobile capital'].filter(Boolean);
+  const cost = d.cost ? [d.cost.a && `<span>${use('i-a', 'ic ic-a')} ${d.cost.a} ${D.res.a}</span>`, d.cost.f && `<span>${use('i-f', 'ic ic-f')} ${d.cost.f} ${D.res.f}</span>`].filter(Boolean).join('') : 'Cannot be built';
+  el.innerHTML = `
+    <header class="g-top"><button class="btn small" data-g="back">Back</button><h1>Fleet Gallery</h1><button class="btn small g-sound" data-g="sound" aria-pressed="${!!UI.prefs.sound}">Sound: ${UI.prefs.sound ? 'on' : 'off'}</button></header>
+    <nav class="g-tabs" aria-label="Choose a power">${GAL_FIDS.map(factionDef).map(F => `<button class="f-${F.id}${F.id === g.fid ? ' on' : ''}" data-g="fac" data-id="${F.id}" aria-pressed="${F.id === g.fid}"><svg aria-hidden="true"><use href="#e-${F.id}"/></svg><span>${F.short}</span></button>`).join('')}</nav>
+    <div class="g-view"${G3.ok ? '' : ' data-flat'}>
+      ${G3.ok ? '' : `<div class="g-flat"><img src="${shipIconURL(g.fid, type)}" alt=""><p>Ships fly and fire here when the 3D chart is on and this device supports it.</p></div>`}
+      <button class="g-arrow prev" data-g="prev" aria-label="Previous ship"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+      <button class="g-arrow next" data-g="next" aria-label="Next ship"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+      <div class="g-strip" role="group" aria-label="${esc(D.name)} ships, weakest to strongest">${g.list.map((x, i) => `<button data-g="ship" data-i="${i}" class="${i === g.i ? 'on' : ''}" aria-pressed="${i === g.i}" aria-label="${esc(x.d.name)}" title="${esc(x.d.name)}">${shipIcon(g.fid, x.type)}</button>`).join('')}</div>
+    </div>
+    <section class="g-plate" aria-live="polite">
+      <div class="g-name"><div class="eyebrow">${old ? 'Guardian' : GAL_HINT[d.role]} · ${g.i + 1} of ${n}</div><h2>${esc(d.name)}</h2></div>
+      <p class="g-desc">${esc(d.desc)}</p>
+      <dl class="g-stats">
+        ${galBar('Attack', d.atk, GAL_MAX.atk, d.atk ? `${d.atk} shot${d.atk > 1 ? 's' : ''} a round, ${Math.round(HIT * 100)}% hit` : 'Unarmed')}
+        ${galBar('Health', d.hp, GAL_MAX.hp)}
+        ${galBar('Shield', d.shield || 0, GAL_MAX.shield, d.shield ? `Blocks ${d.shield} hit${d.shield > 1 ? 's' : ''} a round` : '')}
+        ${galBar('Moves', d.move, GAL_MAX.move, d.move ? `${d.move} jump${d.move > 1 ? 's' : ''} a turn` : type === 'warmind' ? 'Comes to you' : 'Holds its post')}
+      </dl>
+      ${traits.length ? `<ul class="g-traits">${traits.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      <dl class="g-facts">
+        ${old ? `<div><dt>Found</dt><dd>${old[0]}</dd></div><div><dt>Reward</dt><dd>${old[1]}</dd></div>` : `<div><dt>Cost</dt><dd>${cost}</dd></div>
+        <div><dt>Fleet space</dt><dd>${d.cmd ? d.cmd : 'None'}</dd></div>
+        <div><dt>Available</dt><dd>${T ? `Research ${esc(T.name)}${deep ? ', in grand expeditions' : ''}` : type === 'mothership' ? 'You start with it' : 'From the start'}</dd></div>`}
+      </dl>
+    </section>`;
+  g.rect = null;
+}
+function onGalleryClick(e) {
+  const b = e.target.closest('[data-g]'), g = UI.gal; if (!b || !g) return; const k = b.dataset.g, again = q => { const n = $('#gallery ' + q); if (n) n.focus({ preventScroll: true }); };
+  if (k === 'back') { closeGallery(); sfx('tick'); }
+  else if (k === 'sound') { UI.prefs.sound = !UI.prefs.sound; savePrefs(); if (!UI.prefs.sound) galHush(g, 0.06); renderGallery(); if (UI.prefs.sound) sfx('select'); again('[data-g="sound"]'); }
+  else if (k === 'fac') { if (b.dataset.id !== g.fid) galFaction(b.dataset.id); again(`[data-id="${g.fid}"]`); }
+  else if (k === 'ship') { if (+b.dataset.i !== g.i) galShip(+b.dataset.i); again(`[data-i="${g.i}"]`); }
+  else { galStepShip(k === 'next' ? 1 : -1); again(`[data-g="${k}"]`); }
+}
+function galKey(e) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { e.preventDefault(); galStepShip(step); }
+  else if (e.key === 'Escape') closeGallery();
+}
+/* a swipe across the stage turns the page too */
+function galSwipe(e) {
+  const g = UI.gal; if (!g) return; if (e.type === 'pointerdown') { g.down = e.target.closest('.g-view') && !e.target.closest('.g-strip') ? [e.clientX, e.clientY] : null; return; }
+  if (!g.down) return; const dx = e.clientX - g.down[0], dy = e.clientY - g.down[1]; g.down = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6) { galStepShip(dx < 0 ? 1 : -1); g.swiped = Date.now(); }
+}
+
+/* ==========================================================================
    TITLE & SETUP
    ========================================================================== */
 function startDemo() {
@@ -6799,6 +7111,7 @@ function renderTitle(step) {
         ${newcomer ? '<button class="btn primary" data-t="tutorials" data-focus>Tutorials <span>Learn each power</span></button>' : ''}
         <button class="btn ${save || newcomer ? '' : 'primary'}" data-t="scenario"${newcomer ? '' : ' data-focus'}>New expedition <span>${nScen} scenarios</span></button>
         ${newcomer ? '' : '<button class="btn" data-t="tutorials">Tutorials <span>Learn each power</span></button>'}
+        <button class="btn" data-t="gallery">Fleet Gallery <span>${GAL_FIDS.reduce((n, f) => n + galFleet(f).length, 0)} ships</span></button>
         <button class="btn" data-t="help">How to play</button>
         <button class="btn ghost" data-t="sound">Sound: ${UI.prefs.sound ? 'on' : 'off'}</button>
       </div>
@@ -6855,6 +7168,7 @@ function onTitleClick(e) {
   switch (d.t) {
     case 'home': case 'scenario': case 'tutorials': renderTitle(d.t); break;
     case 'lesson': launchLesson(d.fid, +d.n); break;
+    case 'gallery': openGallery(); break;
     case 'help': openHelp(); break;
     case 'sound': UI.prefs.sound = !UI.prefs.sound; savePrefs(); renderTitle('home'); if (UI.prefs.sound) sfx('select'); break;
     case 'continue': { const s = readSave(); if (s) startWith(s, true); break; }
@@ -7505,6 +7819,7 @@ function g3MakeEnv() {
    per map unit at that point, exactly as on the flat chart.
    ========================================================================== */
 function g3SyncCam() {
+  if (UI.gal) return galCam();
   const c = UI.cam, k = G3.key;
   if (k[0] === c.x && k[1] === c.y && k[2] === c.z && k[3] === UI.W && k[4] === UI.H) return;
   k[0] = c.x; k[1] = c.y; k[2] = c.z; k[3] = UI.W; k[4] = UI.H;
@@ -7847,11 +8162,11 @@ function g3MakeBackdrop() {
   G3.bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const tex = g3NebulaTexture(4242);
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTex: { value: tex }, uAspect: { value: 1 }, uOff: { value: new THREE.Vector2() }, uZoom: { value: 1 } },
+    uniforms: { uTex: { value: tex }, uAspect: { value: 1 }, uOff: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-    fragmentShader: `uniform sampler2D uTex; uniform float uAspect; uniform vec2 uOff; uniform float uZoom; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D uTex; uniform float uAspect; uniform vec2 uOff; uniform float uZoom; uniform vec4 uTint; varying vec2 vUv;
       void main(){ vec2 uv = vec2(vUv.x * uAspect, vUv.y) * (0.3 / uZoom) + uOff;
-        vec3 c = texture2D(uTex, uv).rgb;
+        vec3 c = texture2D(uTex, uv).rgb; c = mix(c, uTint.rgb * dot(c, vec3(0.75, 0.9, 0.95)) * 1.5, uTint.w);
         float vig = 1.0 - 0.35 * dot(vUv * vec2(0.8, 1.0), vUv * vec2(0.8, 1.0));
         gl_FragColor = vec4(c * vig, 1.0); }`,
     depthTest: false, depthWrite: false,
@@ -9635,6 +9950,7 @@ function g3Forget() {
 function g3Draw(now) {
   const st = UI.st, t = now / 1000;
   if (G3.forSt !== st) { g3Forget(); G3.forSt = st; }
+  if (UI.gal) UI.gal.pose = galPose(UI.gal, t);
   g3SyncCam();
   G3.t = t; G3.ov = { fleets: [], tweens: [], battle: [], pointer: null, flash: 0 };
   if (G3.nova) { novaStep(now); if (G3.nova) novaShake(); }
@@ -9649,6 +9965,7 @@ function g3Draw(now) {
   for (const b of [G3.glow, G3.puff]) b.mat.uniforms.uTime.value = t;
   G3.lines.mat.uniforms.uTime.value = t; G3.lanes.mat.uniforms.uTime.value = t; G3.decals.mat.uniforms.uTime.value = t;
   G3.lines.clear();
+  if (UI.gal) galScene(t, now); else {
   for (const c of G3.clouds) G3.glow.add(c.x, c.y, c.z, c.r, c.col, c.a, 6, c.rot + t * 0.004);
 
   // territory haze
@@ -9667,6 +9984,7 @@ function g3Draw(now) {
   if (G3.nova) novaDraw(t, now);
   g3Marks(now);
   g3Fx(now);
+  }
   for (const p of G3.pools.values()) p.end();
   JAW.value.set(G3.jaw, G3.grind);
   G3.glow.flush(); G3.puff.flush(); G3.lines.flush(); G3.decals.flush();
@@ -11055,15 +11373,15 @@ function battleBegin(rep) {
   const st = UI.st, s = st.systems[rep.sys], T = battleTimes(), R = mulberry(rep.sys * 977 + rep.rounds.length * 31 + (rep.A[0] ? rep.A[0].id : 0));
   // ships lost in this fight are gone from the game already: lay them out as if present
   const lost = rep.A.concat(rep.D).filter(u => !u.planet && !shipById(st, u.id)).map(u => ({ id: u.id, fid: u.fid, type: u.type, hp: u.hp, sys: rep.sys, moves: 0 }));
-  const L = g3Layout(rep.sys, lost), anchor = fid => L.out.find(o => o.fid === fid);
+  const L = rep.stage ? null : g3Layout(rep.sys, lost), anchor = fid => L.out.find(o => o.fid === fid);   // the gallery sets its own stage
   const px = s.x + LAY.planet[0] * SCN, pz = s.y + LAY.planet[1] * SCN, pr = LAY.pr * SCN;
-  const oA = anchor(rep.att), oD = anchor(rep.def);
+  const oA = rep.stage ? { ax: -rep.stage / 2, az: 0 } : anchor(rep.att), oD = rep.stage ? { ax: rep.stage / 2, az: 0 } : anchor(rep.def);
   const cA = oA ? [oA.ax, oA.az] : [s.x - 40 * SCN, s.y], cD = oD ? [oD.ax, oD.az] : [px, pz];
   let ux = cD[0] - cA[0], uz = cD[1] - cA[1]; const dist = Math.hypot(ux, uz) || 1; ux /= dist; uz /= dist;
   const vx = -uz, vz = ux, units = new Map();
   // the two lines face each other across the middle, far enough apart for their biggest ships
   const big = list => Math.max(8, ...list.filter(u => !u.planet).map(u => shipLen3(u.type)));
-  const both = oA && oD, sep = both ? Math.max(dist * 0.6, ((big(rep.A) + big(rep.D)) * 0.6 + 26) * SCN) : 0;
+  const both = oA && oD, sep = rep.stage || both && Math.max(dist * 0.6, ((big(rep.A) + big(rep.D)) * 0.6 + 26) * SCN) || 0;
   const midX = (cA[0] + cD[0]) / 2, midZ = (cA[1] + cD[1]) / 2;
   const front = key => both ? (key === 'A' ? [midX - ux * sep / 2, midZ - uz * sep / 2] : [midX + ux * sep / 2, midZ + uz * sep / 2]) : key === 'A' ? cA : cD;
   const side = (list, key, c0, fx, fz) => {
@@ -11266,6 +11584,7 @@ function g3Battle(B, t, now) {
       sh.fired = true;
       battleFx(B, 'muzzle', mx, my, mz, { s: Math.max(3, fk * 0.45), c: col, d: 110 });
       if (sh.kind === 'beam' && e - (B.rayT || -1e9) > 70) { sfx(from.type === 'warden' ? 'wardenBeam' : 'seraphBeam'); B.rayT = e; }
+      else if (GUN_SFX[sh.kind + 'Fire'] && e - ((B.gunT || (B.gunT = {}))[sh.kind] || -1e9) > 80) { B.gunT[sh.kind] = e; sfx(sh.kind + 'Fire', clamp(Math.pow(16 / from.L, 0.3), 0.78, 1.2) * (0.95 + Math.random() * 0.1)); }
     }
     const fl = FLIGHT[sh.kind], u = fl ? (e - sh.fire) / fl : 1;
     if (sh.kind === 'beam' || sh.kind === 'eye') {

@@ -4718,7 +4718,7 @@ const UI = {
   st: null, viewer: null, cv: null, cx: null, W: 1, H: 1, dpr: 1,
   cam: { x: 500, y: 330, z: 1 }, camGoal: null,
   sel: null, chosen: new Set(), reach: null, mode: null, hover: null,
-  tweens: [], hideCount: new Map(), fx: [], vis: new Set(),
+  tweens: [], hideCount: new Map(), held: new Map(), fx: [], vis: new Set(),
   busy: false, dirty: true, demo: false, inDemo: false, booting: false,
   queue: [], qRunning: false, sheet: 'peek', showBrief: false,
   prefs: { sound: true, fast: false, reports: true, quick: false, chart3d: true },
@@ -5338,6 +5338,8 @@ function arrivingAt(sys) { return UI.tweens.find(tw => !tw.quick && tw.t < 1 && 
 function onEngine(type, d) {
   if (UI.inDemo || UI.booting) { if (UI.demo) demoEvent(type, d); return; }
   const st = UI.st; if (!st) return;
+  if (type === 'combat' && !d.held && (d.att === st.player || d.def === st.player) && UI.prefs.reports) { d.held = true; holdSys(d.sys, true); }   // while the engine has not yet handed the system over
+  if (type === 'claim' && d.sys != null) { const h = UI.held.get(d.sys); if (h && h.b > 0) { h.after.push([type, d]); return; } }
   if (AT_ARRIVAL.has(type) && d && d.sys != null && !(type === 'fx' && /^nova/.test(d.kind))) { const tw = arrivingAt(d.sys); if (tw) { tw.after.push([type, d]); return; } }
   // the end of a power, or of the game, waits for the fleets still in the air
   if (type === 'gameOver' || type === 'eliminated') { const tw = UI.tweens.filter(x => !x.quick && x.t < 1).pop(); if (tw) { tw.after.push([type, d]); return; } }
@@ -5359,7 +5361,7 @@ function onEngine(type, d) {
       const onMap = mine && UI.prefs.reports && G3.ok;
       if ((mine || UI.vis.has(d.sys)) && !onMap) addFx('burst', d.sys, d.att);
       if (mine) {
-        if (UI.prefs.reports) enqueue(() => showBattle(d));
+        if (UI.prefs.reports) enqueue(async () => { try { await showBattle(d); } finally { if (d.held) { d.held = false; freeSys(d.sys, true); } } });
         else { sfx('boom'); toast(battleHeadline(d).text, d.att === P ? d.def : d.att); }
       }
       break;
@@ -5422,6 +5424,7 @@ function addTween(fid, ids, path) {
     if (G3.park) for (const id of ids) { const q = G3.park.get(id); if (q && q.sys === path[0] && G3.parkT - q.t < 0.5) tw.start.set(id, { ...q }); }
   }
   for (const id of ids) UI.hideCount.set(id, (UI.hideCount.get(id) || 0) + 1);
+  if (!quick) { tw.hold = path[path.length - 1]; holdSys(tw.hold); }
   UI.tweens.push(tw);
 }
 /* how far along its lanes a fleet is (0 to 1), for the flat chart */
@@ -5429,6 +5432,17 @@ function tweenAlong(tw) {
   if (tw.quick || !tw.plan) { const e = clamp(tw.t, 0, 1); return e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2; }
   const P = tw.plan; return voyS((tw.t * tw.dur - P.m0) / (P.a1 - P.arrive * 0.25 - P.m0));
 }
+/* the chart shows a held copy of a system while the fleet bound for it is in the air and while its battle plays; what
+   followed (the claim ring) waits for the hold to end */
+function holdSys(id, battle) {
+  const s = UI.st && UI.st.systems[id]; if (!s) return; let h = UI.held.get(id);
+  if (!h) UI.held.set(id, h = { v: { ...s, reson: { ...(s.reson || {}) } }, n: 0, b: 0, after: [] }); h.n++; if (battle) h.b++;
+}
+function freeSys(id, battle) {
+  const h = UI.held.get(id); if (!h) return; h.n--; if (battle) h.b--; UI.dirty = true;
+  if (h.n <= 0) { UI.held.delete(id); for (const [type, d] of h.after) onEngine(type, d); }
+}
+const heldView = s => { const h = UI.held && UI.held.get(s.id); return h ? h.v : s; };
 function addFx(kind, sys, fid) { UI.fx.push({ kind, sys, fid, t: 0, dur: kind === 'burst' ? 900 : kind === 'nova' ? 3200 : 1000 }); }
 function waitVisual(kind) {
   if (UI.inDemo) return Promise.resolve();
@@ -5493,6 +5507,7 @@ function frame(now) {
     UI.tweens = UI.tweens.filter(t => t.t < 1);
     // what was waiting for these fleets to land happens now
     for (const t of landed) for (const [type, d] of t.after || []) onEngine(type, d);
+    for (const t of landed) if (t.hold != null) freeSys(t.hold);
     UI.dirty = true;
   }
   if (UI.gal) galStep(dt); else if (UI.battle) UI.battle.e += dt * battlePace(UI.battle); else if (!(UI.tick = ((UI.tick || 0) + 1) % 90) && !UI.demo) recordNext(UI.st);
@@ -6942,7 +6957,7 @@ const GAL_MAX = (() => { const L = GAL_FIDS.flatMap(f => Object.values(factionDe
 
 function openGallery(fid) {
   stopDemo(); $('#app').classList.add('demo'); $('#title').hidden = true; $('#gallery').hidden = false;
-  UI.tweens = []; UI.fx = []; UI.battle = null; UI.hideCount.clear(); UI.viewer = null; UI.sel = null;
+  UI.tweens = []; UI.fx = []; UI.battle = null; UI.hideCount.clear(); UI.held.clear(); UI.viewer = null; UI.sel = null;
   UI.st = { gallery: true, systems: [{ id: 0, x: -1e5, y: 0, star: 'yellow', lanes: [], worm: [], name: '' }], ships: [], factions: {}, order: [], map: { w: 100, h: 100 }, vars: {}, rules: {} };
   resize(); UI.gal = { at: {}, fid: null, n: 0, seq: 0, cam: null, clock: 0, wait: 0 }; galFaction(fid || UI.galLast || 'terran');
   setTimeout(() => { const b = $('#gallery [data-g="next"]'); if (b) b.focus({ preventScroll: true }); }, 40);
@@ -7121,7 +7136,7 @@ function galSwipe(e) {
 function startDemo() {
   stopDemo();
   UI.demo = true; UI.inDemo = true; $('#app').classList.add('demo'); Tut.hide();
-  UI.tweens = []; UI.fx = []; UI.hideCount.clear();
+  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.held.clear();
   try { UI.st = newGame({ scenario: 'fourcrowns', spectate: true, seed: 2611 + Math.floor(Math.random() * 9000) }); }
   finally { UI.inDemo = false; }
   UI.viewer = null; resize();
@@ -7229,7 +7244,7 @@ function onTitleClick(e) {
 function launch() {
   const o = UI.setup;
   stopDemo();
-  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.queue = [];
+  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.held.clear(); UI.queue = [];
   UI.booting = true;
   let st;
   try { st = newGame({ scenario: o.scenario, faction: o.faction, difficulty: o.difficulty }); }
@@ -7241,7 +7256,7 @@ function startWith(st, resumed) {
   stopDemo();
   $('#title').hidden = true;
   UI.st = st; UI.viewer = st.player; UI.sel = null; UI.chosen = new Set(); UI.mode = null; UI.busy = false; UI.reach = null;
-  UI.tweens = []; UI.fx = []; UI.hideCount.clear();
+  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.held.clear();
   document.documentElement.style.setProperty('--accent', FACTIONS[st.player].color);
   resize(); refreshVis();
   const h = st.systems[homeSys()];
@@ -10085,14 +10100,14 @@ function g3Draw(now) {
 /* ---------- lanes: light trails between stars, rebuilt only when they change ---------- */
 function g3Lanes(st) {
   let sig = '';
-  for (const s of st.systems) for (const nb of s.lanes) if (nb > s.id) { const t = st.systems[nb]; sig += (known(s) ? 1 : 0) + (known(t) ? 1 : 0) + (s.owner && s.owner === t.owner ? s.owner[0] : '-'); }
+  for (const s0 of st.systems) for (const nb of s0.lanes) if (nb > s0.id) { const s = heldView(s0), t = heldView(st.systems[nb]); sig += (known(s) ? 1 : 0) + (known(t) ? 1 : 0) + (s.owner && s.owner === t.owner ? s.owner[0] : '-'); }
   for (const s of st.systems) for (const nb of s.worm || []) if (nb > s.id) sig += 'w' + (known(s) || known(st.systems[nb]) ? 1 : 0);
   if (sig === G3.laneSig && G3.laneSt === st) return;
   G3.laneSig = sig; G3.laneSt = st;
   const L = G3.lanes; L.clear();
-  for (const s of st.systems) for (const nb of s.lanes) {
+  for (const s0 of st.systems) for (const nb of s0.lanes) { const s = heldView(s0);
     if (nb < s.id) continue;
-    const t = st.systems[nb], ks = known(s), kt = known(t);
+    const t = heldView(st.systems[nb]), ks = known(s), kt = known(t);
     if (!ks && !kt) continue;
     const d = Math.hypot(t.x - s.x, t.y - s.y) || 1, ux = (t.x - s.x) / d, uy = (t.y - s.y) / d, o = 22 * SCN;
     const pts = [[s.x + ux * o, s.y + uy * o], [t.x - ux * o, t.y - uy * o]];
@@ -12035,7 +12050,7 @@ function novaEnd() {
 }
 /* a system as the chart should show it: as it was, until the wave reaches it */
 function novaView(s, label) {
-  const N = G3.nova; if (!N) return s;
+  s = heldView(s); const N = G3.nova; if (!N) return s;
   const v = N.snap.get(s.id); if (!v) return s;
   const at = s.id === N.sid ? (label ? NOVA_T.forge : NOVA_T.collapse) : N.hitAt.get(s.id);
   return N.e < at ? v : s;
@@ -12477,7 +12492,7 @@ const Tut = {
    ========================================================================== */
 function launchLesson(fid, n) {
   stopDemo();
-  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.queue = [];
+  UI.tweens = []; UI.fx = []; UI.hideCount.clear(); UI.held.clear(); UI.queue = [];
   UI.booting = true;
   let st;
   try { st = newGame({ scenario: `tut-${fid}-${n}`, difficulty: 0 }); }
